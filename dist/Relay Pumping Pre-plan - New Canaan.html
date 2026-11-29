@@ -2347,29 +2347,49 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     found = a && isFinite(a.lat) && isFinite(a.lng) && typeof a.label === 'string' ? { lat: +a.lat, lng: +a.lng, label: a.label } : null;
     if (found) showPin(found.lat, found.lng);
   }
+  // v0.29 backup search (Alex, 2026-11-29). The town lot list has no record for some addresses: a building in a complex that is
+  // filed under one lot number, or a private road. Then ask the Esri world address finder. Only the typed text goes out.
+  // The answer must be an exact address point (not a guess along a street: that put 29 Canaan Close 3,925 ft off) inside the town line.
+  // COMPLEX: a street name that the town data does not have, and the town lot that holds it. The page then finds that lot in the town list.
+  var COMPLEX = { 'CANAAN CLOSE': '289 NEW NORWALK RD #MAIN' };
+  function complexOf(nm) { var m = /^([\d-]+[A-Z]?\s+)?(.+)$/.exec(nm.replace(/ CL$/, ' CLOSE')); return m && COMPLEX[m[2]] ? { lot: COMPLEX[m[2]], typed: m[0] } : null; }
+  var ESRI_FIND = 'https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates';
+  async function esriFind(text) {
+    var d = await (await fetchT(ESRI_FIND + '?' + new URLSearchParams({ SingleLine: text + (/new canaan/i.test(text) ? '' : ', New Canaan, CT'), outFields: 'Addr_type,StAddr', maxLocations: 5, f: 'json' }), null, 10000)).json();
+    var c = (d.candidates || []).filter(function (k) { var a = k.attributes || {};
+      return k.score >= 90 && a.StAddr && /^(PointAddress|Subaddress)$/.test(a.Addr_type) && RelayCore.pointInPolygon(k.location.x, k.location.y, district.geometry); })[0];
+    return c ? { location: c.location, address: c.attributes.StAddr + ', New Canaan' } : null;
+  }
   $('geoForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     if (need(false)) return;
     var text = $('geoText').value.trim(); if (!text) return;
-    var token = ++geoToken;
+    var token = ++geoToken, cx = complexOf(normAddr(text));
     setStatus('Looking for the address...', 'busy');
     try {
-      var d = await (await fetchT(TOWN + '/NewCanaanDynamic/MapServer/0/query?' + new URLSearchParams({ where: "UPPER(ParcelPolygon.StreetAddr) LIKE '" + normAddr(text).replace(/'/g, "''") + "%'",
-        outFields: 'ParcelPolygon.StreetAddr', returnGeometry: true, outSR: 4326, f: 'json' }), null, 20000)).json(), c = null, nm = normAddr(text); // no owner fields are read
+      var d = await (await fetchT(TOWN + '/NewCanaanDynamic/MapServer/0/query?' + new URLSearchParams({ where: "UPPER(ParcelPolygon.StreetAddr) LIKE '" + (cx ? cx.lot : normAddr(text)).replace(/'/g, "''") + "%'",
+        outFields: 'ParcelPolygon.StreetAddr', returnGeometry: true, outSR: 4326, f: 'json' }), null, 20000)).json(), c = null, nm = cx ? cx.lot : normAddr(text); // no owner fields are read
       (d.features || []).forEach(function (f) { var a = f.attributes['ParcelPolygon.StreetAddr'] || ''; if (!c || a === nm || (c.a !== nm && a.length < c.a.length)) c = { a: a, f: f }; });
-      if (!c || !((c.f.geometry || {}).rings || [])[0]) { setStatus('No match for that address. Check the spelling, or move the map by hand.', 'err'); return; }
-      var ring = c.f.geometry.rings[0].slice(0, -1), lng = 0, lat = 0; // the point is the mean of the outer ring (the last vertex repeats the first)
-      ring.forEach(function (v) { lng += v[0]; lat += v[1]; }); lng /= ring.length; lat /= ring.length;
-      try { var bp = await buildingPoint(c.f.geometry.rings); if (bp) { lng = bp.x; lat = bp.y; } } catch (err) { } // no building data: keep the parcel point
-      if (token !== geoToken) return;
-      c = { location: { x: lng, y: lat }, address: titleCase(c.a) + ', New Canaan' };
+      var approx = false;
+      if (!c || !((c.f.geometry || {}).rings || [])[0]) {
+        c = null; try { c = await esriFind(text); } catch (err) { } // the backup does not answer: the same as no match
+        if (token !== geoToken) return;
+        if (!c) { setStatus('No match for that address. Check the spelling, or move the map by hand.', 'err'); return; }
+        approx = true;
+      } else {
+        var ring = c.f.geometry.rings[0].slice(0, -1), lng = 0, lat = 0; // the point is the mean of the outer ring (the last vertex repeats the first)
+        ring.forEach(function (v) { lng += v[0]; lat += v[1]; }); lng /= ring.length; lat /= ring.length;
+        try { var bp = await buildingPoint(c.f.geometry.rings); if (bp) { lng = bp.x; lat = bp.y; } } catch (err) { } // no building data: keep the parcel point
+        if (token !== geoToken) return;
+        c = { location: { x: lng, y: lat }, address: (cx ? titleCase(cx.typed) + ' (' + titleCase(cx.lot.replace(' #MAIN', '')) + ')' : titleCase(c.a)) + ', New Canaan' };
+      }
       showPin(c.location.y, c.location.x);
       map.setView([c.location.y, c.location.x], 18);
       var label = c.address;
       // A new search replaces a plan name that an earlier search set. It keeps a name that the user typed.
       if (!state.name || state.name === autoName) { state.name = autoName = label; $('planName').value = state.name; }
       found = { lat: c.location.y, lng: c.location.x, label: label }; awaitSrc = false;
-      renderFold(); setStatus('Found: ' + label + '. Check step 2. Then select Auto draw route, or Manually draw route.');
+      renderFold(); setStatus('Found: ' + label + (approx ? '. This address is not in the town lot list, so the pin is approximate: check it on the map' : cx ? '. The pin is on the largest building of the complex, not on the unit: check it on the map' : '') + '. Check step 2. Then select Auto draw route, or Manually draw route.');
     } catch (err) { setStatus('The address search did not answer. Move the map by hand. (' + err.message + ')', 'err'); }
   });
 

@@ -28,6 +28,7 @@ RING = [[ADDR[0] - 0.0001, ADDR[1] - 0.0001], [ADDR[0] + 0.0001, ADDR[1] - 0.000
 PNG = __import__('base64').b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mO88f7jfwAJHAPb0q7eVQAAAABJRU5ErkJggg==')
 CORS = {'Access-Control-Allow-Origin': '*'}
 urls, bad, errors, fails = [], [], [], []
+GEO, geo = [], []  # the backup address finder: the candidates it gives, and the requests it got
 TILE_MODE = ''  # 'abort': the ready-made town tiles do not answer
 ELEV, ZMUL = '', 1  # v0.29: ELEV 'fail' makes each ground height request fail; ZMUL scales the stand-in slope (negative: downhill to the north)
 ROADS = [{'attributes': {'NameFull': ' TEST HILL ROAD '}, 'geometry': {'paths': [ROAD]}}]  # the road reply; the road join tests change it
@@ -67,6 +68,8 @@ def handle(route):
         feats = [] if 'NOWHERE' in q['where'][0] else [{'attributes': {'ParcelPolygon.StreetAddr': '100 TEST HILL RD'}, 'geometry': {'rings': [RING]}},
                                                          {'attributes': {'ParcelPolygon.StreetAddr': '100 TEST HILL RD EXT'}, 'geometry': {'rings': [[[x + 0.01, y] for x, y in RING]]}}]
         route.fulfill(status=200, content_type='application/json', headers=CORS, body=json.dumps({'features': feats}))
+    elif 'geocode.arcgis.com' in u:
+        geo.append(u); route.fulfill(status=200, content_type='application/json', headers=CORS, body=json.dumps({'candidates': GEO}))
     elif '/MapServer/29/query' in u:
         route.fulfill(status=200, content_type='application/json', headers=CORS, body=json.dumps({'features': ROADS}))
     elif TILE_MODE == 'abort' and 'tighebond' in u and '/tile/' in u: route.abort()
@@ -143,7 +146,20 @@ with sync_playwright() as p:
     mark = len(urls); search(q, "NOWHERE's lane")
     w = urllib.parse.parse_qs(urllib.parse.urlparse([u for u in urls[mark:] if '/MapServer/0/query' in u][0]).query)['where'][0]
     ok('a single quote is doubled and a missing address gives the no-match status', "NOWHERE''S LA%'" in w and status(q).startswith('No match for that address'), (w, status(q)))
+    ok('with no town match the page asks the backup finder for the typed text only', len(geo) == 1 and urllib.parse.parse_qs(urllib.parse.urlparse(geo[0]).query)['SingleLine'] == ["NOWHERE's lane, New Canaan, CT"] and 'token' not in geo[0], geo)
+    cand = lambda x, y, score=100, typ='StreetAddress', st='29 Nowhere Close': {'address': st, 'location': {'x': x, 'y': y}, 'score': score, 'attributes': {'Addr_type': typ, 'StAddr': st}}
+    GEO[:] = [cand(-73.30, 42.0), cand(LNG0, LAT0 + 0.001, 80), cand(LNG0, LAT0 + 0.001, 100, 'StreetAddress'), cand(LNG0 + 0.0003, LAT0 + 0.0004, 100, 'PointAddress')]
+    search(q, '29 NOWHERE close'); f = q.evaluate('window.__relay.found()')
+    ok('the backup finder gives the first good point inside the town (not out of town, a low score, or a guess along a street)', f and abs(f['lng'] - LNG0 - 0.0003) < 1e-6 and abs(f['lat'] - LAT0 - 0.0004) < 1e-6 and f['label'] == '29 Nowhere Close, New Canaan', f)
+    ok('the status says that the backup pin is approximate', status(q).startswith('Found: 29 Nowhere Close, New Canaan. This address is not in the town lot list, so the pin is approximate'), status(q))
+    GEO[:] = [cand(-73.30, 42.0)]; search(q, '29 NOWHERE close')
+    ok('a backup answer outside the town gives the no-match status', status(q).startswith('No match for that address'), status(q))
+    GEO[:] = []; n = len(geo)
+    mark = len(urls); search(q, '29 Canaan Cl'); w = urllib.parse.parse_qs(urllib.parse.urlparse([u for u in urls[mark:] if '/MapServer/0/query' in u][0]).query)['where'][0]; f = q.evaluate('window.__relay.found()')
+    ok('a known complex street searches its town lot, with no backup call', w == "UPPER(ParcelPolygon.StreetAddr) LIKE '289 NEW NORWALK RD #MAIN%'" and len(geo) == n, (w, len(geo)))
+    ok('the complex label has the typed address and the town lot, and the status says that the pin is on the complex', f and f['label'] == '29 Canaan Close (289 New Norwalk Rd), New Canaan' and 'largest building of the complex' in status(q), (f, status(q)))
     search(q)
+    ok('a town match does not call the backup finder', len(geo) == n, len(geo))
 
     # ---- Hydrant auto draw ends on an NC record, never a DRY one ----
     lay(q, 'Hydrant', '#layRev'); open_sec(q, 'route'); q.click('#btnDraft')

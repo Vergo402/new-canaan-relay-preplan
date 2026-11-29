@@ -113,3 +113,15 @@ ALL PASS
 - `test_ui.py`: 79 of 79 PASS (14 new checks). Built results: `mockups/v0.29-card-caution-built.png`, `mockups/v0.29-card-cautions-all-blocks-built.png`.
 - Not checked: a live run, a real phone, and a paper print.
 - The review items that stay open are in the Westchester repo, `docs/handoff-2026-11-24.md`.
+
+## v0.29 backup address search (Alex, 2026-11-29)
+
+- Cause: the town lot list (`NewCanaanDynamic/MapServer/0`) has no record for some addresses. 35 Millport Ave is a building in a complex that the town files as 57 Millport Ave. Canaan Close is not in the lot list or in the road layer.
+- Fix: with no town match, `esriFind(text)` asks the Esri world address finder (`geocode.arcgis.com`, `findAddressCandidates`, no key). Only the typed text goes out, plus ", New Canaan, CT".
+- An answer is used only with a score of 90 or more, an exact address point (`PointAddress` or `Subaddress`), and a point inside the town line. The status says that the pin is approximate.
+- A guess along a street (`StreetAddress`) is refused: Esri put 29 Canaan Close 3,925 ft from the real place, with a score of 100.
+- `COMPLEX` is a list of street names that the town data does not have, each with its town lot. One entry: Canaan Close is the lot `289 NEW NORWALK RD #MAIN` (Alex gave the place, 2026-11-29). The pin goes on the largest building of that lot, and the status says so.
+- The backup point gets no building snap, because no lot shape comes with it.
+- Risk: the Esri terms for use with no account are not clear. If Esri stops the answers, the page gives the old "No match" status.
+- `test_ui.py`: 7 new checks. 72 of 72 PASS.
+- Joined with the four review fixes on 2026-11-29 (macOS, Google Chrome): `test_ui.py` 86 of 86 PASS.
