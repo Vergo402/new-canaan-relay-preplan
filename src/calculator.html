@@ -247,6 +247,7 @@ body.card #profile{height:1.47in}
 #cardBody .key{font-size:10.5px;color:#444;margin:2px 0 8px}
 #cardBody .foot{margin-top:7px;color:#444;font-size:10px;line-height:1.35}
 #cardBody .notes{border:1px solid #9aa3ab;padding:5px 7px;min-height:.45in}
+#cardBody.tight .notes{min-height:0}
 @media print{
   @page{size:letter portrait;margin:.45in}
   body.card{background:#fff}
@@ -1371,9 +1372,9 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     });
     if (s.lay) h += '<p class="key">The arrow shows the way each engine drives as it lays hose. The arrowhead is where that engine stops and pumps.' + (s.lay === 'forward' ? ' The source engine lays no hose.' : '') + '</p>';
     h += '<div class="notes"><b>Notes:</b> ' + esc(state.notes) + '</div>';
-    h += '<div class="foot">Rules: ' + (s.hose === 3 ? 'dual 3" lines' : s.hose + '" LDH') + ', friction loss from the chauffeur chart coefficients, 0.5 PSI for each foot of climb, maximum PDP ' + s.cap + ' PSI, intake ' + s.residual + ' PSI, hose slack ' + s.slack + '%, one engine lays each section, maximum ' + fmt(s.hosePerEngine) + ' ft. ' +
-      (s.lay === 'reverse' ? 'Reverse lay: each engine starts at the attack end of its section, lays hose back to its position, and pumps there. ' : s.lay === 'forward' ? 'Forward lay: each engine starts at the source end of its section and lays hose to its position. One more engine pumps at the source. ' : '') +
-      'Each PDP is the minimum for the flow. A higher pressure is acceptable when each intake stays at ' + s.residual + ' PSI or more. Ground heights: USGS 3DEP LiDAR. Hydrants and dry hydrants: Town of New Canaan GIS (Tighe &amp; Bond), survey 2005. This card does not show the flow the water source can give. Planning aid only. The pump operator sets pressures from the gauges on scene.</div>';
+    // v0.28 footer (Alex, 2026-11-29): the settings and the safety text only. The Settings view keeps the full rules.
+    h += '<div class="foot">Settings: ' + (s.hose === 3 ? 'dual 3" lines' : s.hose + '" LDH') + ', maximum PDP ' + s.cap + ' PSI, intake ' + s.residual + ' PSI, slack ' + s.slack + '%, ' + fmt(s.hosePerEngine) + ' ft of hose on each engine. ' +
+      'Each PDP is a minimum. This card does not show the flow the water source can give. Planning aid only. The pump operator sets pressures from the gauges on scene.</div>';
     $('cardBody').innerHTML = h;
     [].forEach.call($('cardFlows').children, function (b) { var on = +b.getAttribute('data-q') === state.flow; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     mapTag.getContainer().textContent = 'Map: ' + fmt(state.flow) + ' GPM';
@@ -1396,8 +1397,9 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     if (on) map.removeLayer(vertexGroup); else vertexGroup.addTo(map);
     render();
     // Keep the card on one letter page: 10.1 in of content at 96 px per inch. A long table makes the map shorter, down to 1.8 in.
-    $('map').style.height = '';
-    if (on) { var over = $('right').scrollHeight - 57.6 - 960; if (over > 0) $('map').style.height = Math.max(172.8, 302.4 - over) + 'px'; }
+    $('map').style.height = ''; $('cardBody').classList.remove('tight');
+    if (on) { var over = $('right').scrollHeight - 57.6 - 960; if (over > 0) $('map').style.height = Math.max(172.8, 302.4 - over) + 'px';
+      if (over > 129.6) $('cardBody').classList.add('tight'); } // still too long with the map at 1.8 in: the Notes box loses its minimum height (Alex, 2026-11-29)
     // The card map fits the route with 20 px of padding (Alex, 2026-11-27).
     setTimeout(function () { map.invalidateSize(); if (on && state.points.length > 1) map.fitBounds(routeBounds(), { padding: [20, 20], maxZoom: 19 }); renderProfile(); }, 60);
   }

@@ -32,7 +32,7 @@ The page is a planning aid only. Verify each plan on site. The pump operator set
 | `src/calculator.html` | The page source. |
 | `data/` | The town line and the hydrant list (283 hydrants, 27 dry hydrants). |
 | `dist/` | The built page. |
-| `test_ui.py` | The page test, 77 checks. |
+| `test_ui.py` | The page test, 79 checks. |
 | `NOTES-build.md` | The build notes: each decision, test, and limit. |
 | `proto/` | Prototypes and test data for each feature. |
 | `mockups/` | Screenshots of each test and each accepted design. |

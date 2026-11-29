@@ -159,7 +159,7 @@ with sync_playwright() as p:
     # ---- print card footer ----
     q.click('#btnCard'); q.wait_for_timeout(500)
     foot = q.inner_text('#cardBody .foot')
-    ok('card footer names New Canaan and keeps the hydraulic rule text', 'Town of New Canaan GIS (Tighe & Bond), survey 2005' in foot and not re.search('Westchester|Greenburgh', foot) and 'maximum PDP 185 PSI' in foot, foot[-200:])
+    ok('card footer (v0.29, short): the settings and the safety text, and no Westchester text. The hydrant source is in the Settings view.', foot.startswith('Settings: 5" LDH, maximum PDP 185 PSI') and not re.search('Westchester|Greenburgh', foot) and foot.endswith('The pump operator sets pressures from the gauges on scene.'), foot[-200:])
     q.click('#btnBack')
 
     # ---- Clear keeps the page working ----
@@ -328,19 +328,24 @@ with sync_playwright() as p:
     pw = [e.inner_text() for e in k.locator('#results .warn').all()]; k.click('#btnCard'); k.wait_for_timeout(600); cw = k.evaluate(CW29)
     down = [t for t in pw if t.startswith('Downhill run')]
     ok('v0.29 H1: a downhill run above 200 PSI: the 500 GPM card block prints the same caution text as the planner', len(down) == 1 and cw[0] == 'Caution. ' + down[0] and 'above the 200 PSI LDH limit' in down[0], (down, cw))
-    ok('v0.29: the card footer says that each PDP is a minimum', 'Each PDP is the minimum for the flow. A higher pressure is acceptable when each intake stays at 20 PSI or more.' in k.inner_text('#cardBody .foot'))
+    ok('v0.29: the card footer holds the settings and the safety text only', k.inner_text('#cardBody .foot') == 'Settings: 5" LDH, maximum PDP 185 PSI, intake 20 PSI, slack 10%, 5,000 ft of hose on each engine. Each PDP is a minimum. This card does not show the flow the water source can give. Planning aid only. The pump operator sets pressures from the gauges on scene.', k.inner_text('#cardBody .foot'))
     k.click('#btnBack'); ZMUL = 1
     open29(k, plan29('Hand site', [(0, 500), (1000, 500), (2000, 500), (3000, 500)], manual={'500': [100], '1250': [100], '2000': [100]}))
     pw = ' '.join(e.inner_text() for e in k.locator('#results .warn').all()); k.click('#btnCard'); k.wait_for_timeout(600); cw = k.evaluate(CW29)
     ok('v0.29 H1: a hand-moved relay with a section that is too long: each of the three card blocks prints both cautions; the planner keeps its texts and the Reset button', all(x.startswith('Caution. ') and 'One hose section is longer than 1,000 ft, the supply hose on one engine.' in x and x.endswith('Relay positions were moved by hand.') for x in cw) and 'Relay positions for this flow were moved by hand.' in pw and 'Move the relay engine, or select Reset to automatic.' in pw and k.locator('#btnAuto').count() == 1, cw)
+    fit3 = k.evaluate("[document.getElementById('map').getBoundingClientRect().height, document.getElementById('right').scrollHeight - 57.6, document.getElementById('cardBody').classList.contains('tight'), document.querySelector('#cardBody .notes').getBoundingClientRect().height]")
+    print('CARD WITH CAUTIONS IN ALL THREE BLOCKS (extreme case, can need a second page):', fit3)
+    ok('v0.29: a card that is too long with the map at 1.8 in gives the Notes box no minimum height', abs(fit3[0] - 172.8) < 1 and fit3[2] is True and fit3[3] < 35, fit3)
+    k.screenshot(path=str(HERE / 'out' / 'v29-card-cautions.png'), full_page=True)
     man = k.evaluate('JSON.stringify(window.__relay.state.manual)'); d1 = k.evaluate(DRAG29); bx = k.locator('.em.R').first.bounding_box()
     k.mouse.move(bx['x'] + 10, bx['y'] + 10); k.mouse.down(); k.mouse.move(bx['x'] + 10, bx['y'] + 70, steps=6); k.mouse.up(); k.wait_for_timeout(400)
     ok('v0.29 M1: on the card preview no engine marker drags, and a drag on a relay changes nothing', len(d1) >= 3 and not any(d1) and k.evaluate('JSON.stringify(window.__relay.state.manual)') == man, d1)
     k.click('#btnBack'); k.wait_for_timeout(400); d2 = k.evaluate(DRAG29)
     ok('v0.29 M1: back in the planner the engine markers drag again', len(d2) >= 3 and all(d2), d2)
     open29(k, plan29('One caution site', [(0, 1300), (1000, 1300), (2000, 1300), (3000, 1300)], manual={'500': [100]})); k.click('#btnCard'); k.wait_for_timeout(600)
-    fit1 = k.evaluate("[document.getElementById('map').getBoundingClientRect().height, document.getElementById('right').scrollHeight - 57.6, document.querySelectorAll('#cardBody .cw').length]")
+    fit1 = k.evaluate("[document.getElementById('map').getBoundingClientRect().height, document.getElementById('right').scrollHeight - 57.6, document.querySelectorAll('#cardBody .cw').length, document.getElementById('cardBody').classList.contains('tight'), document.querySelector('#cardBody .notes').getBoundingClientRect().height]")
     ok('v0.29 H1: a card with cautions in one flow block fits one page (10.1 in) and the map stays 1.8 in or more', fit1[1] <= 969.6 and fit1[0] >= 172.7 and fit1[2] >= 1, fit1)
+    ok('v0.29: a card that fits keeps the 0.45 in Notes box for handwriting', fit1[3] is False and fit1[4] >= 43, fit1)
     k.screenshot(path=str(HERE / 'out' / 'v29-card-one-caution.png'), full_page=True); k.click('#btnBack')
     open29(k, plan29('Plain site', [(0, 900), (800, 900), (1600, 900)])); k.click('#btnCard'); k.wait_for_timeout(500)
     ok('v0.29 H1: a plan with no caution has no caution box on the card', k.locator('#cardBody .cw').count() == 0 and k.locator('#cardBody .blk').count() == 3)

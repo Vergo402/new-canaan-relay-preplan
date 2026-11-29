@@ -106,8 +106,10 @@ ALL PASS
 - H1: the card prints each caution in its flow block, in black: a downhill run above the hose limit, a section longer than the hose on one engine, and relays moved by hand. The function `cautions` gives the text to the planner and to the card.
 - H3: Clear also removes the plan name and the notes.
 - M1: the engine markers do not drag on the card preview.
-- Wording (Alex, 2026-11-29): a PDP is the minimum for the flow. A higher pressure is acceptable when each intake stays at 20 PSI or more. The card footer and the rules list say this. The hydraulic rules did not change.
-- Limit: a card with cautions in all three flow blocks can need a second page. A card with cautions in one block stays on one page.
-- `test_ui.py`: 77 of 77 PASS (12 new checks). Built result: `mockups/v0.29-card-caution-built.png`.
+- Wording (Alex, 2026-11-29): a PDP is the minimum for the flow. A higher pressure is acceptable when each intake stays at 20 PSI or more. The rules list says this. The card footer says "Each PDP is a minimum." The hydraulic rules did not change.
+- Card footer (Alex, 2026-11-29, "reduce the rules in the bottom"): the footer holds the settings and the safety text only, about 2 lines. The friction and climb rules, the lay explanation, and the hydrant source (survey 2005) are not on the card. The Settings view keeps them.
+- Notes box (Alex, 2026-11-29): when a card is too long with the map at 1.8 inch, the Notes box loses its 0.45 inch minimum height. A card that fits keeps the box for handwriting.
+- Limit: a card with two caution lines in all three flow blocks is still about 31 px (0.3 inch) too long for one page. A card with cautions in one block stays on one page.
+- `test_ui.py`: 79 of 79 PASS (14 new checks). Built results: `mockups/v0.29-card-caution-built.png`, `mockups/v0.29-card-cautions-all-blocks-built.png`.
 - Not checked: a live run, a real phone, and a paper print.
 - The review items that stay open are in the Westchester repo, `docs/handoff-2026-11-24.md`.
