@@ -1,6 +1,6 @@
 # Relay Pumping Pre-plan, New Canaan
 
-This tool is an aid to plan a long supply hose lay with relay engines in New Canaan, Connecticut. It is pilot v0.29. No field check is done yet.
+This tool is an aid to plan a long supply hose lay with relay engines in New Canaan, Connecticut. It is pilot v0.30. No field check is done yet.
 
 It is a copy of the Relay Pumping Pre-plan page for Westchester County, New York: https://github.com/Vergo402/relay-pumping-preplan
 
@@ -32,7 +32,7 @@ The page is a planning aid only. Verify each plan on site. The pump operator set
 | `src/calculator.html` | The page source. |
 | `data/` | The town line and the hydrant list (283 hydrants, 27 dry hydrants). |
 | `dist/` | The built page. |
-| `test_ui.py` | The page test, 86 checks. |
+| `test_ui.py` | The page test, 91 checks. |
 | `NOTES-build.md` | The build notes: each decision, test, and limit. |
 | `proto/` | Prototypes and test data for each feature. |
 | `mockups/` | Screenshots of each test and each accepted design. |

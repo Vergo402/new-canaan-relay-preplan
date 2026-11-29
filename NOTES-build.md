@@ -125,3 +125,10 @@ ALL PASS
 - Risk: the Esri terms for use with no account are not clear. If Esri stops the answers, the page gives the old "No match" status.
 - `test_ui.py`: 7 new checks. 72 of 72 PASS.
 - Joined with the four review fixes on 2026-11-29 (macOS, Google Chrome): `test_ui.py` 86 of 86 PASS.
+
+## v0.30 plan file check (review item M4, Alex, 2026-11-29)
+
+- Cause: `loadPlan` copied the values from a plan file into the page with no check.
+- Fix: the same change as the Westchester page v0.29. `loadPlan` checks each setting, the lay, the source type, and each relay position. A value that is not valid is not used, and the status line names it in red.
+- `test_ui.py`: 5 new checks. 91 of 91 PASS on macOS with Google Chrome.
+- Details are in the Westchester repo, `docs/handoff-2026-11-24.md`.

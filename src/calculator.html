@@ -269,7 +269,7 @@ body.card #profile{height:1.47in}
   <button class="btn" id="btnPrint">Print card</button><button class="btn" id="btnBack">Back to planner</button></div>
 <div id="app">
   <aside id="side">
-    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot v0.29 &middot; Planning aid only. Verify on site.</p></div>
+    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot v0.30 &middot; Planning aid only. Verify on site.</p></div>
       <button type="button" id="btnSettings" aria-label="Settings" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <div id="setView">
       <div class="bk"><button type="button" id="btnSettingsBack">&larr; Back to the plan</button><span>Settings</span></div>
@@ -1477,14 +1477,28 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
       sourceHydrant: state.sourceHydrant, points: state.points, flow: state.flow, settings: state.settings, manual: state.manual,
       addr: found };
   }
+  var PLAN_TXT = { hose: 'hose size', cap: 'maximum PDP', residual: 'intake pressure', slack: 'slack', hosePerEngine: 'hose on each engine' };
   function loadPlan(d, quiet) {
     if (!d || d.app !== 'nc-relay-calculator' || !Array.isArray(d.points)) throw new Error('This file is not a relay plan.');
-    hideUd(); state.name = d.name || ''; state.notes = d.notes || ''; state.sourceType = d.sourceType || ''; state.sourceHydrant = d.sourceHydrant || null;
+    // v0.29 (review item M4): a plan file is outside data. Each value is checked. A value that is not valid is not used.
+    var fs = d.settings && typeof d.settings === 'object' ? d.settings : {}, good = layer(fs), own = Object.prototype.hasOwnProperty, hy = d.sourceHydrant;
+    var bad = DKEYS.filter(function (k) { return fs[k] != null && !own.call(good, k); }).map(function (k) { return PLAN_TXT[k]; }), nDef = bad.length;
+    var lay = own.call(LAY, fs.lay) ? fs.lay : null; if (fs.lay != null && !lay) bad.push('lay');
+    var st = [].some.call($('sourceType').options, function (o) { return o.value && o.value === d.sourceType; }) ? d.sourceType : ''; if (d.sourceType && !st) bad.push('water source type');
+    var man = {}, mIn = d.manual && typeof d.manual === 'object' ? d.manual : {}, mBad = false;
+    Object.keys(mIn).forEach(function (q) { if (FLOWS.indexOf(+q) >= 0 && Array.isArray(mIn[q]) && mIn[q].every(Number.isInteger)) man[q] = mIn[q]; else mBad = true; });
+    if (mBad) bad.push('relay positions');
+    var txt = function (v, n) { return typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, n) : ''; };
+    hideUd(); state.name = txt(d.name, 200); state.notes = txt(d.notes, 2000); state.sourceType = st;
+    state.sourceHydrant = hy && typeof hy === 'object' ? { num: txt(hy.num, 40), code: txt(hy.code, 40) } : null;
     state.points = d.points.filter(function (p) { return p && isFinite(p.lat) && isFinite(p.lng); }).map(function (p) { return { lat: +p.lat, lng: +p.lng }; });
-    state.flow = FLOWS.indexOf(d.flow) >= 0 ? d.flow : 750; state.settings = Object.assign({}, effDefaults(), d.settings || {}); state.manual = d.manual || {}; state.draft = false;
+    state.flow = FLOWS.indexOf(d.flow) >= 0 ? d.flow : 750; state.settings = Object.assign({}, effDefaults(), good, { lay: lay }); if ('district' in DEFAULTS) state.settings.district = fs.district; state.manual = man; state.draft = false;
     state.samples = state.elevFt = state.profile = null; state.results = {}; state.stale = state.failed = false; computeToken++; restoreAddr(d.addr);
     syncInputs(); setDrawing(false);
-    if (state.points.length > 1) { map.fitBounds(routeBounds(), { padding: [60, 60], maxZoom: 19 }); compute(); } else { render(); if (!quiet) setStatus('Plan opened. It has no route.'); }
+    var one = bad.length === 1, note = !bad.length ? '' : 'Plan opened. ' + bad.length + (one ? ' setting in the file was' : ' settings in the file were') + ' not valid: ' + bad.join(', ') + '. ' +
+      (nDef === bad.length ? 'The page uses your default' + (one ? '' : 's') + ' for ' + (one ? 'it' : 'them') : 'The page does not use ' + (one ? 'it' : 'them')) + '. Check step 2.';
+    if (state.points.length > 1) { map.fitBounds(routeBounds(), { padding: [60, 60], maxZoom: 19 }); note ? compute(note, 'err') : compute(); }
+    else { render(); if (note) setStatus(note, 'err'); else if (!quiet) setStatus('Plan opened. It has no route.'); }
   }
   $('btnSave').onclick = function () {
     var blob = new Blob([JSON.stringify(planData(), null, 1)], { type: 'application/json' }), a = document.createElement('a');
