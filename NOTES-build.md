@@ -98,3 +98,16 @@ ALL PASS
 - Known limits: the tiles were made at an earlier time than the live map and the server gives no date; a small number of sidewalk areas have a different grey. Tiles outside the tile area give a 404 answer, which is normal. The contour and building overlays still use export images.
 - Not checked: a real phone, and the pinch zoom.
 - `test_ui.py`: 65 of 65 PASS (the export check became a tile check; 3 new checks, one for the fallback).
+
+## Four fixes from the adversarial review, v0.29, 2026-11-29 (Alex approved the plan)
+
+- The review report is a private page: https://claude.ai/artifact/JRnTugokrY7S31cm29eUsh . It covers this page and the Westchester page. The same four fixes are in the Westchester page, v0.28.
+- C1: the page never shows a result for a route that it does not belong to. While the page reads ground heights, and after a failed read, the result, the engine markers, and the profile do not show. Make card is disabled. A failed read shows "No result for this route" and a Try again button.
+- H1: the card prints each caution in its flow block, in black: a downhill run above the hose limit, a section longer than the hose on one engine, and relays moved by hand. The function `cautions` gives the text to the planner and to the card.
+- H3: Clear also removes the plan name and the notes.
+- M1: the engine markers do not drag on the card preview.
+- Wording (Alex, 2026-11-29): a PDP is the minimum for the flow. A higher pressure is acceptable when each intake stays at 20 PSI or more. The card footer and the rules list say this. The hydraulic rules did not change.
+- Limit: a card with cautions in all three flow blocks can need a second page. A card with cautions in one block stays on one page.
+- `test_ui.py`: 77 of 77 PASS (12 new checks). Built result: `mockups/v0.29-card-caution-built.png`.
+- Not checked: a live run, a real phone, and a paper print.
+- The review items that stay open are in the Westchester repo, `docs/handoff-2026-11-24.md`.

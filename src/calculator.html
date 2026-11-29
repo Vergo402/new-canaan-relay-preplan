@@ -227,6 +227,7 @@ body.card #profile{height:1.47in}
 #cardBody .fl span{display:block;font-size:11px;margin-top:1px}
 #cardBody .fl small{display:block;font-size:10px;color:#444;margin-top:6px;line-height:1.3}
 #cardBody .g{display:grid;padding:7px 0 8px}
+#cardBody .cw{grid-column:1 / -1;border-top:1px solid #111;padding:3px 10px;font-size:11px;line-height:1.3;color:#111}
 #cardBody .np{padding:10px 14px}
 #cardBody .np b{display:block;font-size:19px;font-weight:700}
 #cardBody .np span{display:block;font-size:12px;margin-top:4px}
@@ -267,7 +268,7 @@ body.card #profile{height:1.47in}
   <button class="btn" id="btnPrint">Print card</button><button class="btn" id="btnBack">Back to planner</button></div>
 <div id="app">
   <aside id="side">
-    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot v0.28 &middot; Planning aid only. Verify on site.</p></div>
+    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot v0.29 &middot; Planning aid only. Verify on site.</p></div>
       <button type="button" id="btnSettings" aria-label="Settings" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <div id="setView">
       <div class="bk"><button type="button" id="btnSettingsBack">&larr; Back to the plan</button><span>Settings</span></div>
@@ -300,6 +301,7 @@ body.card #profile{height:1.47in}
         <ul>
         <li>Friction loss: one rule, C x (GPM/100)&sup2; for each 100 ft. C is 0.08 for 5 inch hose and 0.2 for 4 inch hose. Dual 3 inch lines use 0.8 on half of the flow in one line.</li>
         <li>PDP: always rounds up to the next 5 PSI. A demand of 31 PSI gives 35. A demand of 30 PSI stays 30. The minimum is 50 PSI.</li>
+        <li>Each PDP is the minimum for the flow. A higher pressure is acceptable when each intake stays at the intake pressure residual or more.</li>
         <li>Climb: 0.5 PSI for each foot, as the chart shows.</li>
         <li>The hose keeps a minimum of 10 PSI at each point on the route.</li>
         <li>LDH limit: 200 PSI. The page warns when a downhill run goes above it.</li>
@@ -358,7 +360,7 @@ body.card #profile{height:1.47in}
         <button class="btn" id="btnFinish" disabled>Finish</button>
         <button class="btn" id="btnClear" disabled>Clear</button>
       </div>
-      <div class="cf" id="clearBox" role="group" aria-label="Clear the route?" hidden><b>Clear the route?</b> The settings go back to your defaults.
+      <div class="cf" id="clearBox" role="group" aria-label="Clear the route?" hidden><b>Clear the route?</b> The plan name and the notes go too. The settings go back to your defaults.
         <div class="row"><button class="btn primary" id="btnClearYes">Clear route</button><button class="btn" id="btnClearNo">Keep route</button></div>
       </div>
       <ol class="steps" id="steps"></ol>
@@ -735,7 +737,8 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
       steps: ['Select <b>Manually draw route</b>.', 'Click the water source first. A click near a hydrant snaps to it.', 'Click along the hose path. Follow the driveway.', 'Click the attack engine position last. Select <b>Finish</b>.'] }
   };
   var state = { name: '', notes: '', sourceType: '', points: [], drawing: false, flow: 750, samples: null, elevFt: null,
-    profile: null, results: {}, manual: {}, sourceHydrant: null, draft: false, settings: Object.assign({}, DEFAULTS) };
+    profile: null, results: {}, manual: {}, sourceHydrant: null, draft: false, stale: false, failed: false, settings: Object.assign({}, DEFAULTS) };
+  // stale: the route changed and its result is not in yet. failed: the ground height read for it failed. A stale result is never shown (v0.29).
   var district = JSON.parse($('district-data').textContent).features[0], hIn = []; // the town line. hIn[i]: is hydrant i inside it
   var hydrants = JSON.parse($('hydrant-data').textContent); // [lng, lat, number, district]
 
@@ -1067,6 +1070,8 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   $('btnClearYes').onclick = function () {
     $('clearBox').hidden = true; hideUd();
     state.points = []; state.sourceHydrant = null; state.manual = {}; state.draft = false; state.samples = state.elevFt = state.profile = null; state.results = {};
+    state.stale = state.failed = false; computeToken++; // a late ground height answer does not bring the old route back
+    state.name = state.notes = autoName = ''; // a new plan: the old name must not go on the next card
     state.settings.lay = null; // no default lay: select it for each new route
     state.sourceType = ''; awaitSrc = false; found = null; if (geoMarker) { map.removeLayer(geoMarker); geoMarker = null; }
     fold.open = null;
@@ -1121,18 +1126,20 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   }
   // msg, cls: the status to show on success, for example the draft route message
   async function compute(msg, cls) {
-    if (state.points.length < 2) { state.profile = null; render(); return; }
+    if (state.points.length < 2) { computeToken++; state.profile = null; state.stale = state.failed = false; render(); return; }
     var token = ++computeToken;
+    state.stale = true; state.failed = false; render();
     setStatus('Reading ground heights from USGS LiDAR...', 'busy');
     try {
       var samples = RelayCore.densify(state.points, 25, 400);
       var elev = await getElevations(samples);
       if (token !== computeToken) return;
-      state.samples = samples; state.elevFt = elev;
+      state.samples = samples; state.elevFt = elev; state.stale = false;
       recalc();
       setStatus(msg || 'Route calculated. Select a flow row to see its engine positions. Drag a relay engine to move it.', cls);
     } catch (err) {
       if (token !== computeToken) return;
+      state.failed = true; render();
       setStatus('The page could not read ground heights. Check the internet connection. Then select Finish or move a point to try again. (' + err.message + ')', 'err');
     }
   }
@@ -1183,12 +1190,19 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
       : 'Each engine starts at the source end of its section. One more engine goes to the water source to pump. It lays no supply hose. The attack engine can make the last lay on its way in.') + '</p>';
     return h;
   }
+  // The cautions for one flow, as plain text. The planner and the card both use them, so the two cannot differ.
+  function cautions(r) {
+    var s = state.settings;
+    return { ldh: r.overLdh ? 'Downhill run: hose pressure reaches ' + Math.round(r.peak) + ' PSI at ' + fmt(r.peakAt) + ' ft. This is above the ' + (s.hose === 3 ? RelayCore.hoseMax(3) + ' PSI limit for 3 inch hose' : '200 PSI LDH limit') + '. Gate down or change the layout.' : '',
+      hose: r.overHose ? 'One hose section is longer than ' + fmt(s.hosePerEngine) + ' ft, the supply hose on one engine.' : '',
+      hand: !r.auto ? 'Relay positions for this flow were moved by hand.' : '' };
+  }
   function warnings(r, st) {
-    var w = [], s = state.settings;
+    var w = [], s = state.settings, c = cautions(r);
     if (r.over || !r.placed) w.push(['bad', 'This layout needs more than ' + s.cap + ' PSI. Add a relay engine, lower the flow, or raise the maximum PDP in step 2.']);
-    if (r.overLdh) w.push(['bad', 'Downhill run: hose pressure reaches ' + Math.round(r.peak) + ' PSI at ' + fmt(r.peakAt) + ' ft. This is above the ' + (s.hose === 3 ? RelayCore.hoseMax(3) + ' PSI limit for 3 inch hose' : '200 PSI LDH limit') + '. Gate down or change the layout.']);
-    if (r.overHose) w.push(['bad', 'One hose section is longer than ' + fmt(s.hosePerEngine) + ' ft, the supply hose on one engine. Move the relay engine, or select Reset to automatic.']);
-    if (!r.auto) w.push(['', 'Relay positions for this flow were moved by hand. <button class="btn small" id="btnAuto">Reset to automatic</button>']);
+    if (c.ldh) w.push(['bad', c.ldh]);
+    if (c.hose) w.push(['bad', c.hose + ' Move the relay engine, or select Reset to automatic.']);
+    if (c.hand) w.push(['', c.hand + ' <button class="btn small" id="btnAuto">Reset to automatic</button>']);
     if (Math.abs(st.grade) >= 0.10) w.push(['', 'Steepest grade is ' + Math.round(Math.abs(st.grade) * 100) + '% near ' + fmt(st.gradeAt) + ' ft. Check apparatus access, more so in snow and ice.']);
     if (st.highAbove - Math.max(0, st.net) > 15) w.push(['', 'The route goes over a high point ' + fmt(st.highAbove) + ' ft above the source. The page includes it in each PDP.']);
     return w.map(function (x) { return '<div class="warn ' + x[0] + '">' + x[1] + '</div>'; }).join('');
@@ -1198,7 +1212,13 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   }
   function renderResults() {
     var el = $('results'), p = state.profile;
-    $('btnCard').disabled = $('btnSave').disabled = !p;
+    $('btnCard').disabled = !p || state.stale; $('btnSave').disabled = !(p || state.stale); // a plan file holds the route only, so Save stays on
+    if (state.stale) {
+      el.innerHTML = state.failed ? '<div class="warn bad" id="staleBox"><b>No result for this route.</b> The page could not read ground heights. Check the internet connection. <button class="btn small" id="btnRetry">Try again</button></div>'
+        : '<div class="empty" id="staleBox">Calculating the new route...</div>';
+      var br = $('btnRetry'); if (br) br.onclick = function () { compute(); };
+      return;
+    }
     if (!p) { el.innerHTML = '<div class="empty">No route yet.</div>'; return; }
     var st = RelayCore.stats(p), s = state.settings, r = state.results[state.flow], hoseLay = up100(st.hoseFt);
     var h = '<div class="fx">' +
@@ -1233,12 +1253,12 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   function renderEngines() {
     engineGroup.clearLayers();
     var p = state.profile, r = state.results[state.flow];
-    if (!p || !r) return;
-    var n = p.n, relayMarkers = [], relayBefore;
+    if (!p || !r || state.stale) return;
+    var n = p.n, relayMarkers = [], relayBefore, card = document.body.classList.contains('card'); // the card preview locks the engines
     // S and A drag like the edit handles, so they work with Show edit handles off
     function endDrag(m, first) {
       var before;
-      m.bindTooltip('Drag to move');
+      if (!card) m.bindTooltip('Drag to move');
       m.on('dragstart', function () { before = snap(); });
       m.on('dragend', function () {
         var q = m.getLatLng(); state.points[first ? 0 : state.points.length - 1] = { lat: q.lat, lng: q.lng };
@@ -1248,9 +1268,9 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
       });
       return m.addTo(engineGroup);
     }
-    endDrag(L.marker(state.samples[0], { icon: engIcon('S', 'S'), draggable: true, title: 'Source engine, PDP ' + r.segs[0].pdp, zIndexOffset: 500 }), true);
+    endDrag(L.marker(state.samples[0], { icon: engIcon('S', 'S'), draggable: !card, title: 'Source engine, PDP ' + r.segs[0].pdp, zIndexOffset: 500 }), true);
     r.relays.forEach(function (idx, k) {
-      var m = L.marker(state.samples[idx], { icon: engIcon('R', 'R' + (k + 1)), draggable: true, title: 'Relay ' + (k + 1) + ', PDP ' + r.segs[k + 1].pdp + '. Drag along the route to move it.', zIndexOffset: 600 });
+      var m = L.marker(state.samples[idx], { icon: engIcon('R', 'R' + (k + 1)), draggable: !card, title: 'Relay ' + (k + 1) + ', PDP ' + r.segs[k + 1].pdp + '. Drag along the route to move it.', zIndexOffset: 600 });
       m._idx = idx;
       m.on('drag', function (e) { var i = nearestSample(e.latlng); m._idx = i; m.setLatLng(state.samples[i]); });
       m.on('dragstart', function () { relayBefore = snap(); });
@@ -1261,7 +1281,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
       });
       relayMarkers.push(m); m.addTo(engineGroup);
     });
-    endDrag(L.marker(state.samples[n - 1], { icon: engIcon('A', 'A'), draggable: true, title: 'Attack engine', zIndexOffset: 500 }), false);
+    endDrag(L.marker(state.samples[n - 1], { icon: engIcon('A', 'A'), draggable: !card, title: 'Attack engine', zIndexOffset: 500 }), false);
   }
 
   /* ---------- profile chart ---------- */
@@ -1272,7 +1292,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   var chart = null;
   function renderProfile() {
     var box = $('profile'), p = state.profile, r = state.results[state.flow];
-    if (!p || !r) { box.innerHTML = ''; chart = null; $('profileRead').textContent = 'Ground height and hose pressure along the route'; return; }
+    if (!p || !r || state.stale) { box.innerHTML = ''; chart = null; $('profileRead').textContent = 'Ground height and hose pressure along the route'; return; }
     var W = Math.max(320, box.clientWidth), H = Math.max(120, box.clientHeight), ml = 54, mr = 50, mt = 20, mb = 24;
     var total = p.h[p.n - 1], zmin = Math.min.apply(null, p.z), zmax = Math.max.apply(null, p.z), zpad = Math.max(4, (zmax - zmin) * 0.12);
     zmin -= zpad; zmax += zpad;
@@ -1346,13 +1366,14 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
            s.lay === 'forward' ? '<span class="ln"></span><span>Lays <b>' + len + '</b></span><span class="hr"></span>' :
            '<span class="ln"></span><span><b>' + len + '</b></span><span class="ln"></span>') + '</div>';
       });
-      h += '</div></div>';
+      var c = cautions(r), cw = [c.ldh, c.hose, c.hand.replace(' for this flow', '')].filter(Boolean); // the card prints each caution in its flow block, in black. The block is the flow, so the short text keeps hose and hand on one line.
+      h += '</div>' + (cw.length ? '<div class="cw"><b>Caution.</b> ' + cw.map(esc).join(' ') + '</div>' : '') + '</div>';
     });
     if (s.lay) h += '<p class="key">The arrow shows the way each engine drives as it lays hose. The arrowhead is where that engine stops and pumps.' + (s.lay === 'forward' ? ' The source engine lays no hose.' : '') + '</p>';
     h += '<div class="notes"><b>Notes:</b> ' + esc(state.notes) + '</div>';
     h += '<div class="foot">Rules: ' + (s.hose === 3 ? 'dual 3" lines' : s.hose + '" LDH') + ', friction loss from the chauffeur chart coefficients, 0.5 PSI for each foot of climb, maximum PDP ' + s.cap + ' PSI, intake ' + s.residual + ' PSI, hose slack ' + s.slack + '%, one engine lays each section, maximum ' + fmt(s.hosePerEngine) + ' ft. ' +
       (s.lay === 'reverse' ? 'Reverse lay: each engine starts at the attack end of its section, lays hose back to its position, and pumps there. ' : s.lay === 'forward' ? 'Forward lay: each engine starts at the source end of its section and lays hose to its position. One more engine pumps at the source. ' : '') +
-      'Ground heights: USGS 3DEP LiDAR. Hydrants and dry hydrants: Town of New Canaan GIS (Tighe &amp; Bond), survey 2005. This card does not show the flow the water source can give. Planning aid only. The pump operator sets pressures from the gauges on scene.</div>';
+      'Each PDP is the minimum for the flow. A higher pressure is acceptable when each intake stays at ' + s.residual + ' PSI or more. Ground heights: USGS 3DEP LiDAR. Hydrants and dry hydrants: Town of New Canaan GIS (Tighe &amp; Bond), survey 2005. This card does not show the flow the water source can give. Planning aid only. The pump operator sets pressures from the gauges on scene.</div>';
     $('cardBody').innerHTML = h;
     [].forEach.call($('cardFlows').children, function (b) { var on = +b.getAttribute('data-q') === state.flow; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     mapTag.getContainer().textContent = 'Map: ' + fmt(state.flow) + ' GPM';
@@ -1459,7 +1480,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     hideUd(); state.name = d.name || ''; state.notes = d.notes || ''; state.sourceType = d.sourceType || ''; state.sourceHydrant = d.sourceHydrant || null;
     state.points = d.points.filter(function (p) { return p && isFinite(p.lat) && isFinite(p.lng); }).map(function (p) { return { lat: +p.lat, lng: +p.lng }; });
     state.flow = FLOWS.indexOf(d.flow) >= 0 ? d.flow : 750; state.settings = Object.assign({}, effDefaults(), d.settings || {}); state.manual = d.manual || {}; state.draft = false;
-    state.samples = state.elevFt = state.profile = null; state.results = {}; restoreAddr(d.addr);
+    state.samples = state.elevFt = state.profile = null; state.results = {}; state.stale = state.failed = false; computeToken++; restoreAddr(d.addr);
     syncInputs(); setDrawing(false);
     if (state.points.length > 1) { map.fitBounds(routeBounds(), { padding: [60, 60], maxZoom: 19 }); compute(); } else { render(); if (!quiet) setStatus('Plan opened. It has no route.'); }
   }

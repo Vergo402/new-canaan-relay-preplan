@@ -29,6 +29,7 @@ PNG = __import__('base64').b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFc
 CORS = {'Access-Control-Allow-Origin': '*'}
 urls, bad, errors, fails = [], [], [], []
 TILE_MODE = ''  # 'abort': the ready-made town tiles do not answer
+ELEV, ZMUL = '', 1  # v0.29: ELEV 'fail' makes each ground height request fail; ZMUL scales the stand-in slope (negative: downhill to the north)
 ROADS = [{'attributes': {'NameFull': ' TEST HILL ROAD '}, 'geometry': {'paths': [ROAD]}}]  # the road reply; the road join tests change it
 FT = 1 / 364000  # one foot north, in degrees of latitude
 BUILDINGS, DRIVES, DRIVE_MODE, DEF_RING, reqs = [], [], '', RING, []  # building and driveway replies; DRIVE_MODE '' | 'abort' | 'error'; reqs: the building and driveway requests
@@ -56,9 +57,10 @@ def handle(route):
         if '/MapServer/18/' in u and DRIVE_MODE == 'abort': route.abort()
         elif '/MapServer/18/' in u and DRIVE_MODE == 'error': route.fulfill(status=200, content_type='application/json', headers=CORS, body=json.dumps({'error': {'code': 400, 'message': 'Unable to complete operation.'}}))
         else: route.fulfill(status=200, content_type='application/json', headers=CORS, body=json.dumps({'features': BUILDINGS if '/MapServer/17/' in u else DRIVES}))
+    elif ELEV == 'fail' and ('getSamples' in u or 'epqs.nationalmap.gov' in u): route.abort()
     elif 'getSamples' in u:
         pts = json.loads(urllib.parse.parse_qs(req.post_data or '')['geometry'][0])['points']
-        samples = [{'location': {'x': x, 'y': y}, 'locationId': i, 'value': str(100 + (y - LAT0) * 8900 + (x - LNG0) * 1500), 'rasterId': 1, 'resolution': 1} for i, (x, y) in enumerate(pts)]
+        samples = [{'location': {'x': x, 'y': y}, 'locationId': i, 'value': str(100 + ZMUL * ((y - LAT0) * 8900 + (x - LNG0) * 1500)), 'rasterId': 1, 'resolution': 1} for i, (x, y) in enumerate(pts)]
         route.fulfill(status=200, content_type='application/json', headers=CORS, body=json.dumps({'samples': samples}))
     elif '/MapServer/0/query' in u:
         q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
@@ -104,7 +106,7 @@ with sync_playwright() as p:
     ok('no district row and no district select', pg.locator('#setDistrict').count() == 0 and pg.locator('#side .sec[data-k=dist]').count() == 0 and 'district' not in pg.inner_text('#side').lower())
     labels = pg.evaluate("[...document.querySelectorAll('#side .sec[data-k] .su')].map(b => b.firstElementChild.innerText.toUpperCase())")
     ok('exactly three setup rows: 1. ADDRESS, 2. LAY, 3. ROUTE', labels == ['1. ADDRESS', '2. LAY', '3. ROUTE'], labels)
-    ok('header subtitle', pg.inner_text('.brand p') == 'New Canaan, CT · Pilot v0.28 · Planning aid only. Verify on site.', pg.inner_text('.brand p'))
+    ok('header subtitle', pg.inner_text('.brand p') == 'New Canaan, CT · Pilot v0.29 · Planning aid only. Verify on site.', pg.inner_text('.brand p'))
     data = json.loads((HERE / 'data' / 'hydrants.json').read_text())
     n_nc, n_dry = sum(1 for h in data if h[3] == 'NC'), sum(1 for h in data if h[3] == 'DRY')
     ok('data: 283 hydrants and 27 dry hydrants', (n_nc, n_dry) == (283, 27), (n_nc, n_dry))
@@ -297,6 +299,52 @@ with sync_playwright() as p:
     st5, s6, f5 = draft_at(400, '', LOOP)
     ok('road alone under 1 mile, road + driveway over: the far text says by road and driveway', not st5['points'] and re.fullmatch(r'No auto route: the nearest hydrant by road and driveway is N-\d, about 5,\d00 ft away\. That is more than 1 mile\. Select a different water source type, or draw the route manually\.', s6) is not None, s6)
     unscene()
+
+    # ---- v0.29 (review of 2026-11-29): no stale result, the card prints the cautions, Clear starts a new plan, the card locks the engines ----
+    def plan29(name, pts, **kw):  # a plan file in out/. pts: (ft north, ft east) from the road start, in water order
+        st = {'hose': 5, 'cap': 185, 'residual': 20, 'slack': 10, 'hosePerEngine': 1000, 'lay': 'reverse'}; st.update(kw.pop('settings', {}))
+        PP = [{'lat': LAT0 + n / 364000, 'lng': LNG0 + e / KX} for n, e in pts]
+        d = {'app': 'nc-relay-calculator', 'version': 1, 'name': name, 'notes': 'Gate code 12', 'sourceType': 'Hydrant', 'sourceHydrant': None, 'points': PP, 'flow': 500, 'settings': st, 'manual': {}, 'addr': {'lat': PP[-1]['lat'], 'lng': PP[-1]['lng'], 'label': name}}
+        d.update(kw); fp = HERE / 'out' / ('plan29-' + re.sub(r'\W+', '-', name) + '.json'); fp.write_text(json.dumps(d)); return str(fp)
+    def open29(q, fp): q.set_input_files('#fileOpen', fp); q.wait_for_selector('#flowTable', timeout=8000); q.wait_for_timeout(400)
+    S29 = "(() => { const s=window.__relay.state, box=document.getElementById('staleBox'); return {stale:s.stale, failed:s.failed, box:box?box.innerText:null, table:!!document.getElementById('flowTable'), em:document.querySelectorAll('.em').length, profile:document.getElementById('profile').innerHTML.length, card:document.getElementById('btnCard').disabled, save:document.getElementById('btnSave').disabled, hose:s.profile?Math.round(s.profile.h[s.profile.n-1]):null, pts:s.points.length}; })()"
+    CW29 = "[...document.querySelectorAll('#cardBody .blk')].map(b => b.querySelector('.cw') ? b.querySelector('.cw').innerText : '')"
+    DRAG29 = "(() => { const m=[]; window.__relay.map.eachLayer(l => { if (l.options && l.options.icon && /class=\"em /.test(l.options.icon.options.html||'')) m.push(!!(l.dragging && l.dragging.enabled())); }); return m; })()"
+    ne = len(errors); k = new_page(b, test_html)
+    open29(k, plan29('Dogleg', [(0, 0), (1100, 2200), (2200, 0)])); a29 = k.evaluate(S29)
+    ELEV = 'fail'
+    k.evaluate("(() => { const ms=[]; window.__relay.map.eachLayer(l => { if (l.options && l.options.title==='Drag to move this point') ms.push(l); }); ms[1].fire('contextmenu', {originalEvent:new MouseEvent('contextmenu')}); })()"); k.wait_for_timeout(1500); b29 = k.evaluate(S29)
+    ok('v0.29 C1: a point is removed while the ground height read fails: no result table, no engine marker, no profile, and a notice with Try again', b29['pts'] == 2 and b29['stale'] and b29['failed'] and not b29['table'] and b29['em'] == 0 and b29['profile'] == 0 and b29['box'].startswith('No result for this route. The page could not read ground heights.') and k.locator('#btnRetry').count() == 1 and 'could not read ground heights' in status(k), b29)
+    ok('v0.29 C1: with no result Make card is disabled and Save plan stays enabled', b29['card'] and not b29['save'], (b29['card'], b29['save']))
+    ELEV = ''; k.click('#btnRetry'); k.wait_for_selector('#flowTable', timeout=8000); k.wait_for_timeout(300); c29 = k.evaluate(S29)
+    ok('v0.29 C1: Try again gives the result of the new, shorter route and enables Make card', not c29['stale'] and c29['table'] and c29['em'] >= 2 and c29['profile'] > 0 and not c29['card'] and c29['hose'] < a29['hose'] * 0.6 and c29['box'] is None, (a29['hose'], c29['hose']))
+    errors[ne:] = [e for e in errors[ne:] if 'ERR_FAILED' not in e]  # each aborted ground height request logs one console error; it is expected here
+    clear(k)
+    h3 = k.evaluate("(() => { const s=window.__relay.state, b=document.querySelector('#side .sec[data-k=addr]').firstElementChild; return [s.name, s.notes, document.getElementById('planName').value, document.getElementById('planNotes').value, b.classList.contains('req'), b.classList.contains('ok'), s.stale]; })()")
+    ok('v0.29 H3: Clear removes the plan name and the notes, and the address step is required again', h3 == ['', '', '', '', True, False, False], h3)
+    ok('v0.29 H3: the Clear box says that the name and the notes go', 'The plan name and the notes go too.' in k.text_content('#clearBox'))
+    ZMUL = -1.7
+    open29(k, plan29('Steep site', [(0, 0), (1000, 0), (2000, 0), (3000, 0)], settings={'hosePerEngine': 5000}))
+    pw = [e.inner_text() for e in k.locator('#results .warn').all()]; k.click('#btnCard'); k.wait_for_timeout(600); cw = k.evaluate(CW29)
+    down = [t for t in pw if t.startswith('Downhill run')]
+    ok('v0.29 H1: a downhill run above 200 PSI: the 500 GPM card block prints the same caution text as the planner', len(down) == 1 and cw[0] == 'Caution. ' + down[0] and 'above the 200 PSI LDH limit' in down[0], (down, cw))
+    ok('v0.29: the card footer says that each PDP is a minimum', 'Each PDP is the minimum for the flow. A higher pressure is acceptable when each intake stays at 20 PSI or more.' in k.inner_text('#cardBody .foot'))
+    k.click('#btnBack'); ZMUL = 1
+    open29(k, plan29('Hand site', [(0, 500), (1000, 500), (2000, 500), (3000, 500)], manual={'500': [100], '1250': [100], '2000': [100]}))
+    pw = ' '.join(e.inner_text() for e in k.locator('#results .warn').all()); k.click('#btnCard'); k.wait_for_timeout(600); cw = k.evaluate(CW29)
+    ok('v0.29 H1: a hand-moved relay with a section that is too long: each of the three card blocks prints both cautions; the planner keeps its texts and the Reset button', all(x.startswith('Caution. ') and 'One hose section is longer than 1,000 ft, the supply hose on one engine.' in x and x.endswith('Relay positions were moved by hand.') for x in cw) and 'Relay positions for this flow were moved by hand.' in pw and 'Move the relay engine, or select Reset to automatic.' in pw and k.locator('#btnAuto').count() == 1, cw)
+    man = k.evaluate('JSON.stringify(window.__relay.state.manual)'); d1 = k.evaluate(DRAG29); bx = k.locator('.em.R').first.bounding_box()
+    k.mouse.move(bx['x'] + 10, bx['y'] + 10); k.mouse.down(); k.mouse.move(bx['x'] + 10, bx['y'] + 70, steps=6); k.mouse.up(); k.wait_for_timeout(400)
+    ok('v0.29 M1: on the card preview no engine marker drags, and a drag on a relay changes nothing', len(d1) >= 3 and not any(d1) and k.evaluate('JSON.stringify(window.__relay.state.manual)') == man, d1)
+    k.click('#btnBack'); k.wait_for_timeout(400); d2 = k.evaluate(DRAG29)
+    ok('v0.29 M1: back in the planner the engine markers drag again', len(d2) >= 3 and all(d2), d2)
+    open29(k, plan29('One caution site', [(0, 1300), (1000, 1300), (2000, 1300), (3000, 1300)], manual={'500': [100]})); k.click('#btnCard'); k.wait_for_timeout(600)
+    fit1 = k.evaluate("[document.getElementById('map').getBoundingClientRect().height, document.getElementById('right').scrollHeight - 57.6, document.querySelectorAll('#cardBody .cw').length]")
+    ok('v0.29 H1: a card with cautions in one flow block fits one page (10.1 in) and the map stays 1.8 in or more', fit1[1] <= 969.6 and fit1[0] >= 172.7 and fit1[2] >= 1, fit1)
+    k.screenshot(path=str(HERE / 'out' / 'v29-card-one-caution.png'), full_page=True); k.click('#btnBack')
+    open29(k, plan29('Plain site', [(0, 900), (800, 900), (1600, 900)])); k.click('#btnCard'); k.wait_for_timeout(500)
+    ok('v0.29 H1: a plan with no caution has no caution box on the card', k.locator('#cardBody .cw').count() == 0 and k.locator('#cardBody .blk').count() == 3)
+    k.click('#btnBack'); k.close()
 
     ok('no unmocked request', not bad, bad[:3])
     ok('no console error in any page', not errors, errors[:3])
