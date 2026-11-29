@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay Pumping Pre-plan</title>
+<style>/*LEAFLET_CSS*/</style>
+<style>
+:root{
+  --ink:#1c2126; --muted:#5d6670; --line:#d9dee3; --bg:#f4f6f8; --panel:#ffffff;
+  --red:#b3261e; --red-soft:#fbeceb; --blue:#1f5fa8; --amber:#c97a00; --amber-soft:#fff5e0; --green:#22723a; --green-soft:#e8f5ec;
+  --hose:#ffd21f;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select{font:inherit;color:inherit}
+#app{display:grid;grid-template-columns:400px 1fr;height:100vh}
+#side{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;overflow-x:hidden;padding:0 0 24px}
+#right{display:flex;flex-direction:column;min-width:0;height:100vh}
+#main{display:grid;grid-template-rows:1fr 216px;flex:1;min-height:0}
+#map{min-height:0;background:#dfe5ea}
+#map.drawing{cursor:crosshair}
+#profileWrap{background:var(--panel);border-top:1px solid var(--line);padding:6px 10px 4px;position:relative;min-width:0}
+#profileHead{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted)}
+#profileHead b{color:var(--ink);font-size:13px}
+#profile{width:100%;height:178px}
+#profile svg{display:block;width:100%;height:100%}
+.brand{background:var(--ink);color:#fff;padding:13px 12px 13px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.brand h1{font-size:17px;margin:0;letter-spacing:.2px}
+.brand p{margin:2px 0 0;font-size:12px;color:#c5ccd3}
+.sec{padding:14px 18px 4px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec h2{font-size:11px;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);margin:0 0 8px}
+.row{display:flex;gap:8px;margin-bottom:10px}
+.row.col{flex-direction:column}
+.row>*{flex:1;min-width:0}
+label.f{display:block;font-size:12px;color:var(--muted);margin-bottom:10px}
+label.f>input,label.f>select{display:block;width:100%;margin-top:3px}
+/* v0.22: a "?" help mark. Its text opens on hover, on focus, and on a click. */
+.q{display:inline-grid;place-items:center;width:16px;height:16px;box-sizing:border-box;border:1px solid var(--muted);border-radius:50%;font-size:11px;font-weight:700;line-height:1;color:var(--muted);cursor:help;position:relative;vertical-align:-3px;margin-left:6px}
+.q:hover,.q:focus{border-color:var(--blue);color:var(--blue);outline:0}
+.q:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.q .tip{position:absolute;z-index:20;left:-10px;bottom:calc(100% + 8px);width:230px;padding:8px 10px;border-radius:6px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:400;line-height:1.4;text-align:left;cursor:default;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity 140ms,transform 180ms cubic-bezier(.16,1,.3,1),visibility 0s 140ms}
+.q .tip::after{content:"";position:absolute;left:13px;top:100%;border:5px solid transparent;border-top-color:var(--ink)}
+.q:hover .tip,.q:focus .tip{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+@media (prefers-reduced-motion:reduce){.q .tip{transition:none}}
+input[type=text],input[type=number],select{border:1px solid #b9c1c9;border-radius:6px;padding:7px 9px;background:#fff;min-height:34px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.btn{color:var(--ink);border:1px solid #aab3bc;background:#fff;border-radius:6px;padding:7px 11px;cursor:pointer;min-height:34px;font-weight:600;white-space:nowrap}
+.btn:hover{background:#eef1f4}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.primary:hover{background:#971f18}
+.btn.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.small{padding:4px 9px;min-height:28px;font-size:12.5px}
+.row>.btn{padding:7px 4px;font-size:13.5px}
+.seg{display:flex;margin-bottom:6px}
+.seg button{flex:1;border:1px solid #aab3bc;background:#fff;color:var(--ink);padding:8px 6px;font-weight:600;cursor:pointer;min-height:38px}
+.seg button:first-child{border-radius:6px 0 0 6px}
+.seg button:last-child{border-radius:0 6px 6px 0;border-left:0}
+.seg button:hover{background:#eef1f4}
+.seg button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.seg button:disabled{opacity:.55;cursor:default}
+.sub{font-size:12.5px;margin:14px 0 4px}
+table.wrap td{white-space:normal}
+table.lay1 td{white-space:nowrap}
+.note{font-size:12.5px;color:var(--muted);margin:6px 0 10px}
+.steps{margin:0 0 10px;padding-left:20px;color:var(--ink)}
+.steps li{margin-bottom:3px}
+#status{font-size:13px;border-radius:6px;padding:8px 10px;margin:10px 18px;background:#eef3f9;color:#1d3f66}
+#status:empty{display:none}
+#status.err{background:var(--red-soft);color:#7c1a14}
+#status.busy{background:var(--amber-soft);color:#6b4300}
+.note-box{font-size:12.5px;border-radius:6px;padding:8px 10px;margin:8px 0 0;background:var(--bg);color:var(--muted)}
+.note-box.warn{background:var(--amber-soft);color:#6b4300}
+#status.ok{background:var(--green-soft);color:var(--green)}
+.fx{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;background:var(--bg);border-radius:6px;padding:7px 10px;margin-bottom:10px}
+.fx b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.fx span{font-size:11px;color:var(--muted)}
+.en{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.en:last-child{border-bottom:0}
+.en .eng{width:28px;height:28px;border-radius:14px;font-size:11.5px;padding:0}
+.en b{display:block;font-size:14px;font-weight:600}
+.en small{font-size:12px;color:var(--muted)}
+.en .pd{text-align:center;line-height:1;min-width:44px;padding:5px 9px 4px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.en .pd b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.en .pd span{display:block;font-size:10.5px;letter-spacing:.6px;color:var(--muted);margin-top:2px}
+/* setup lines: always shown. One section is open at a time. */
+.su{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:8px;align-items:center;width:calc(100% + 36px);margin:0 -18px;padding:9px 18px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.su i{font-style:normal;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+.su span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.su u{text-decoration:none;color:var(--blue);font-size:12.5px;font-weight:600}
+.su.req{background:var(--red-soft)}
+.su.req span,.su.req u{color:var(--red);font-weight:600}
+/* a circle or a check at the start of each row. A step that is not done is red (v0.21: all four are required). */
+.su{grid-template-columns:18px 74px minmax(0,1fr) auto;padding:10px 18px;transition:background 160ms,color 160ms}
+.su:hover{background:var(--bg)}
+.su::before{content:"";width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:2px solid #aab3bc}
+.su.ok::before{border:0;background:var(--green);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;border-radius:0}
+.su.ok span{color:var(--muted)}
+.su.req,.su.req:hover{background:var(--red-soft)}
+.su.req::before{border-color:var(--red)}
+.su.req u{color:#fff;background:var(--red);border-radius:999px;padding:3px 10px}
+@media (prefers-reduced-motion:reduce){.su{transition:none}}
+.sec[data-k]{padding:0 18px}
+/* a required choice that is missing */
+select.req,input.req,.seg.req button{border-color:var(--red)}
+select.req,input.req,.seg.req button:not(.on){background:var(--red-soft)}
+/* open and close: the row height grows from 0 to its content. A closed section is hidden, so Tab skips it. */
+.bd{display:grid;grid-template-rows:0fr;overflow:hidden;padding:0 4px;margin:0 -4px;transition:grid-template-rows 160ms cubic-bezier(.16,1,.3,1)}
+.bd.op{grid-template-rows:1fr;transition-duration:240ms}
+.bd>div{min-height:0;opacity:0;visibility:hidden;transition:opacity 120ms,visibility 0s 160ms}
+.bd.op>div{opacity:1;visibility:visible;transition:opacity 120ms ease-out,visibility 0s}
+.bd>div>:first-child{margin-top:12px}
+@media (prefers-reduced-motion:reduce){
+  .bd,.bd.op{transition:none}
+  .bd>div{transition:opacity 80ms,visibility 0s 80ms}
+  .bd.op>div{transition:opacity 80ms,visibility 0s}
+}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 5px;white-space:nowrap;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right}
+#flowTable tbody tr{cursor:pointer}
+#flowTable tbody tr:hover{background:var(--bg)}
+#flowTable tbody tr.sel{background:#eaf1fa}
+#flowTable tbody tr:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+#flowTable tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+.pill{display:inline-block;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600}
+.pill.ok{background:var(--green-soft);color:var(--green)}
+.pill.relay{background:var(--amber-soft);color:#7a4a00}
+.pill.bad{background:var(--red-soft);color:var(--red)}
+.cf{font-size:13px;margin:0 0 10px;padding:9px 10px;background:var(--red-soft);border:1px solid var(--red);border-radius:6px}
+.cf .row{margin:8px 0 0}
+.warn{font-size:13px;border-left:3px solid var(--amber);background:var(--amber-soft);padding:7px 10px;margin:8px 0;border-radius:0 6px 6px 0}
+.warn.bad{border-color:var(--red);background:var(--red-soft)}
+.eng{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 6px;border-radius:11px;color:#fff;font-size:12px;font-weight:700}
+.eng.S{background:var(--blue)} .eng.R{background:var(--amber)} .eng.A{background:var(--red)}
+/* desktop: the header stays in view, so the gear is always there */
+@media (min-width:901px){.brand{position:sticky;top:0;z-index:5}}
+#btnSettings{width:36px;height:36px;padding:0;border:1px solid #4a525b;border-radius:6px;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#btnSettings[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--ink)}
+#btnSettings:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* One class on #side picks the view: the planner or the settings. */
+#side.set>:not(.brand):not(#setView),#side:not(.set) #setView{display:none}
+.bk{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;border-bottom:1px solid var(--line);color:var(--muted)}
+.bk button{border:0;background:none;padding:6px 0;font:inherit;font-weight:700;color:var(--blue);cursor:pointer}
+#setView .btn{display:block;width:100%;margin-bottom:8px}
+#setView ul{margin:6px 0 10px;padding-left:18px;color:var(--muted);font-size:12.5px}
+/* v0.25: the map layer list title and close button. The closed list is the 44 px layers button. */
+.lh{display:flex;justify-content:space-between;align-items:center;margin:-2px -4px 4px 0}
+.lh b{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.lx{position:relative;width:30px;height:30px;border:0;border-radius:6px;background:none;font-size:22px;line-height:1;color:var(--ink);cursor:pointer}
+.lx::after{content:'';position:absolute;inset:-7px}
+.lx:hover{background:#eef1f4}
+.lx:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.leaflet-control-layers-toggle{width:44px;height:44px}
+/* v0.23: the report form in Settings. A helper on Google Apps Script makes the GitHub issue. */
+#setView [hidden]{display:none}
+#repText{display:block;width:100%;box-sizing:border-box;margin-top:3px;border:1px solid #b9c1c9;border-radius:6px;padding:7px 9px;font:inherit;color:var(--ink);resize:vertical;min-height:92px}
+#repText.req{border-color:var(--red);background:var(--red-soft)}
+.rn{display:flex;justify-content:space-between}
+.trap{position:absolute;left:-9999px}
+.rw{background:var(--amber-soft);border-radius:6px;padding:8px 10px;font-size:12.5px;margin:0 0 10px}
+.rb{border-radius:6px;padding:10px 12px;margin-bottom:10px;font-size:12.5px}
+.rb b{display:block;font-size:14px;margin-bottom:4px}
+.rb.ok{background:var(--green-soft);color:var(--muted)}
+.rb.ok b{color:var(--green)}
+.rb.bad{background:var(--red-soft)}
+.rb.bad b{color:var(--red)}
+#rep a{color:var(--blue)}
+.hint{font-size:12px;color:var(--muted);margin:-4px 0 10px}
+.empty{color:var(--muted);font-size:13px;padding:4px 0 12px}
+/* map markers */
+.lgd{background:#fff;border:1px solid #777;border-radius:6px;padding:6px 10px;font-size:12.5px;line-height:1.6}.lgd i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;background:#d0211c}.lgd i.b{border-radius:0;background:#1f5fa8}.dry{width:11px;height:11px;box-sizing:border-box;background:#1f5fa8;border:1.5px solid #fff}
+.ud{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);z-index:1000;background:#fff;border:1px solid #777;border-radius:6px;padding:6px 8px 6px 10px;font-size:12.5px;white-space:nowrap;display:flex;gap:8px;align-items:center}
+.ud[hidden]{display:none}
+.vx{position:relative;width:12px;height:12px;border-radius:2px;background:#fff;border:2px solid #111;box-shadow:0 0 0 1px #fff}
+.em{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:15px;color:#fff;font:700 12px/1 -apple-system,"Segoe UI",Arial,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.em.S{background:var(--blue)} .em.R{background:var(--amber);cursor:grab} .em.A{background:var(--red)}
+.towntiles{position:absolute;left:0;top:0}.towntiles img{position:absolute;user-select:none;-webkit-user-drag:none}
+.pin{width:24px;height:24px;background:var(--blue);border:2px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.pin::after{content:'';position:absolute;left:6px;top:6px;width:8px;height:8px;border-radius:4px;background:#fff}
+.mid{position:relative;width:14px;height:14px;border-radius:7px;background:#fff;border:2px dashed #111;cursor:pointer}
+/* a touch screen gets a 44 px hit area around each handle */
+@media (pointer:coarse){.vx::after,.mid::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}}
+.hov{width:12px;height:12px;border-radius:6px;background:#fff;border:3px solid #111}
+.leaflet-container{font:12px/1.4 -apple-system,"Segoe UI",Arial,sans-serif}
+/* card view */
+#cardBar,#cardHead,#cardBody{display:none}
+body.card{background:#8a9199}
+body.card #app{display:block;height:auto}
+body.card #side{display:none}
+body.card #right{height:auto;width:8.2in;margin:56px auto 24px;background:#fff;padding:.3in;box-shadow:0 2px 14px rgba(0,0,0,.35)}
+body.card .leaflet-tooltip{display:none!important}
+body.card .ud{display:none}
+body.card #cardBar{display:flex;gap:8px;position:fixed;top:0;left:0;right:0;background:var(--ink);padding:9px 14px;z-index:2000;align-items:center;color:#fff}
+body.card #cardBar span{flex:1;font-size:13px;color:#c5ccd3}
+/* v0.25: the card map flow selector in the dark bar, and the flow tag on the card map */
+body.card #cardBar span.cm{flex:none;font-size:12px}
+#cardFlows{margin:0}
+#cardFlows button{background:none;color:#fff;border-color:#7a838c;min-height:34px;padding:6px 12px;white-space:nowrap}
+#cardFlows button:hover{background:#2c333a}
+#cardFlows button.on{background:#fff;color:var(--ink);border-color:#fff}
+#cardFlows button:focus-visible{outline:2px solid #ffd21f;outline-offset:2px}
+.mtag{display:none;background:#fff;border:1px solid #111;padding:2px 6px;font-weight:700;font-size:12px;color:#111}
+body.card .mtag{display:block}
+body.card #cardHead,body.card #cardBody{display:block}
+body.card #main{display:block}
+body.card #map{height:3.15in;border:1px solid #333}
+body.card .em{transform:scale(.7)}
+body.card #profileWrap{border:1px solid #333;border-top:0;height:1.75in}
+body.card #profile{height:1.47in}
+#cardHead{border-bottom:3px solid var(--ink);margin-bottom:8px;padding-bottom:6px}
+#cardHead .t{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+#cardHead h1{font-size:19px;margin:0}
+#cardHead .k{font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+#cardHead .facts4{display:grid;grid-template-columns:1.25fr 1fr 1.15fr 1.25fr .8fr;gap:6px;margin-top:8px}
+#cardHead .facts4 div{border:1px solid var(--line);border-radius:4px;padding:4px 7px}
+#cardHead .facts4 span{display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+#cardHead .facts4 b{font-size:13px}
+#cardBody{font-size:11.5px;margin-top:8px}
+#cardBody .blk{display:grid;grid-template-columns:104px 1fr;border:1px solid #111;border-top:3px solid #111;margin-bottom:12px;break-inside:avoid}
+#cardBody .fl{padding:8px 10px;border-right:1px solid #111;background:#f1f3f5}
+#cardBody .fl b{display:block;font-size:22px;line-height:1.05;font-weight:700}
+#cardBody .fl span{display:block;font-size:11px;margin-top:1px}
+#cardBody .fl small{display:block;font-size:10px;color:#444;margin-top:6px;line-height:1.3}
+#cardBody .g{display:grid;padding:7px 0 8px}
+#cardBody .np{padding:10px 14px}
+#cardBody .np b{display:block;font-size:19px;font-weight:700}
+#cardBody .np span{display:block;font-size:12px;margin-top:4px}
+#cardBody .e{grid-row:1;text-align:center;padding:0 2px}
+#cardBody .e i{display:block;font-style:normal;font-size:9.5px;letter-spacing:.6px;text-transform:uppercase;color:#444}
+#cardBody .e b{display:block;font-size:19px;line-height:1.15;font-weight:700}
+#cardBody .e b small{font-size:10px;font-weight:600;margin-right:3px}
+#cardBody .e u{display:block;text-decoration:none;font-size:10.5px;color:#444}
+#cardBody .e u.ov{font-weight:700;color:#111}
+#cardBody .e.a b{font-size:13px;line-height:1.7;font-weight:600}
+#cardBody .s{grid-row:2;display:flex;align-items:center;gap:4px;margin-top:6px;font-size:11px;white-space:nowrap;border-left:2px solid #111;height:16px}
+#cardBody .s.last{border-right:2px solid #111}
+#cardBody .ln{flex:1;min-width:6px;border-top:2px solid #111}
+#cardBody .hl,#cardBody .hr{flex:none;width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent}
+#cardBody .hl{border-right:10px solid #111}
+#cardBody .hr{border-left:10px solid #111}
+#cardBody .key{font-size:10.5px;color:#444;margin:2px 0 8px}
+#cardBody .foot{margin-top:7px;color:#444;font-size:10px;line-height:1.35}
+#cardBody .notes{border:1px solid #9aa3ab;padding:5px 7px;min-height:.45in}
+@media print{
+  @page{size:letter portrait;margin:.45in}
+  body.card{background:#fff}
+  body.card #cardBar{display:none}
+  body.card #right{margin:0;padding:0;box-shadow:none;width:100%}
+  .leaflet-control-zoom,.leaflet-control-layers,.ud,.lgd{display:none!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (max-width:900px){
+  #app{grid-template-columns:1fr;height:auto}
+  #right{height:auto}
+  #main{grid-template-rows:60vh 216px}
+  #side{border-right:0;border-bottom:1px solid var(--line)}
+}
+</style>
+</head>
+<body>
+<div id="cardBar"><b>Card preview</b><span></span><span class="cm">Map shows</span><div class="seg" id="cardFlows" role="group" aria-label="Flow on the card map"><button type="button" data-q="500">500 GPM</button><button type="button" data-q="1250">1,250 GPM</button><button type="button" data-q="2000">2,000 GPM</button></div>
+  <button class="btn" id="btnPrint">Print card</button><button class="btn" id="btnBack">Back to planner</button></div>
+<div id="app">
+  <aside id="side">
+    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot v0.28 &middot; Planning aid only. Verify on site.</p></div>
+      <button type="button" id="btnSettings" aria-label="Settings" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <div id="setView">
+      <div class="bk"><button type="button" id="btnSettingsBack">&larr; Back to the plan</button><span>Settings</span></div>
+      <div class="sec">
+        <h2>My defaults</h2>
+        <p class="hint">A new route starts with these values.</p>
+        <button class="btn" id="btnSaveDefaults">Save as my defaults</button>
+        <button class="btn" id="btnResetDefaults">Reset to built-in defaults</button>
+        <button class="btn" id="btnCopyDefaults">Save a copy of this page with my defaults</button>
+        <p class="hint" id="defaultsStatus" style="margin:0 0 10px"></p>
+      </div>
+      <div class="sec" id="rep">
+        <h2>Problems and ideas</h2>
+        <p class="hint" style="margin:0 0 8px">Tell the maker of this page. No account is necessary.</p>
+        <div id="repOk" class="rb ok" role="status" hidden><b>&#10003; Sent. Report number <span id="repNum"></span>.</b>Thank you. <span id="repSee">You can see it on GitHub: <a id="repLink" target="_blank" rel="noopener"></a></span></div>
+        <button type="button" class="btn" id="btnRepMore" hidden>Send one more</button>
+        <form id="repForm" novalidate>
+          <div id="repBad" class="rb bad" role="alert" hidden><b>Not sent.</b><span id="repWhy"></span></div>
+          <div class="seg" role="group" aria-label="Report type" style="margin-bottom:10px"><button type="button" id="repProb" class="on" aria-pressed="true">Problem</button><button type="button" id="repIdea" aria-pressed="false">Idea</button></div>
+          <label class="f"><span id="repAsk">What happened? What did you expect?</span><textarea id="repText" maxlength="1000" rows="4"></textarea></label>
+          <label class="f"><span class="rn"><span>Your name (optional)</span><span id="repCount">0 of 1,000</span></span><input type="text" id="repName" maxlength="80" autocomplete="off"></label>
+          <input type="text" id="repWeb" class="trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <p class="rw">This report is public on GitHub. Do not type an address or personal data. The page adds its version and your browser type.</p>
+          <button type="submit" class="btn primary" id="btnRepSend">Send report</button>
+          <p class="hint" id="repAlt" style="margin:0" hidden>Or <a href="https://github.com/Vergo402/relay-pumping-preplan/issues/new" target="_blank" rel="noopener">open the form on GitHub</a> (account necessary).</p>
+        </form>
+      </div>
+      <div class="sec">
+        <h2>Rules this page uses</h2>
+        <ul>
+        <li>Friction loss: one rule, C x (GPM/100)&sup2; for each 100 ft. C is 0.08 for 5 inch hose and 0.2 for 4 inch hose. Dual 3 inch lines use 0.8 on half of the flow in one line.</li>
+        <li>PDP: always rounds up to the next 5 PSI. A demand of 31 PSI gives 35. A demand of 30 PSI stays 30. The minimum is 50 PSI.</li>
+        <li>Climb: 0.5 PSI for each foot, as the chart shows.</li>
+        <li>The hose keeps a minimum of 10 PSI at each point on the route.</li>
+        <li>LDH limit: 200 PSI. The page warns when a downhill run goes above it.</li>
+        <li>3 inch hose limit: 250 PSI.</li>
+        <li>Hose load: one engine lays each hose section. No section is longer than the supply hose on one engine.</li>
+        <li>Reverse lay: each engine starts at the attack end of its section and lays hose back to its pump position.</li>
+        <li>Forward lay: each engine starts at the source end of its section and lays hose to its position.</li>
+        <li>Ground heights: USGS 3DEP LiDAR, 1 metre grid, read every 25 ft.</li>
+        <li>Hydrants and dry hydrants: Town of New Canaan GIS (Tighe &amp; Bond), survey 2005. The data has no flow values.</li>
+        <li>Not included: the flow the water source can give, appliance loss, and attack line pressures.</li>
+      </ul>
+      </div>
+    </div>
+
+    <div class="sec" data-k="addr">
+      <button type="button" class="su" aria-expanded="false"><i>1. Address</i><span></span><u>Change</u></button>
+      <div class="bd"><div>
+      <form class="row" id="geoForm"><input type="text" id="geoText" placeholder="Street address" aria-label="Address" style="flex:3"><button class="btn" type="submit">Go</button></form>
+      <label class="f">Plan name<input type="text" id="planName" placeholder="Example: 123 Hilltop Rd, long driveway"></label>
+      </div></div>
+    </div>
+
+    <div class="sec" data-k="lay">
+      <button type="button" class="su" aria-expanded="false"><i>2. Lay</i><span></span><u>Change</u></button>
+      <div class="bd"><div>
+      <label class="f">Water source type<select id="sourceType"><option value="">Select the type</option><option>Hydrant</option><option>Draft site</option><option>Tanker dump site</option><option>Other</option></select></label>
+      <div class="hint" style="margin:0 0 4px">Supply line lay</div>
+      <div class="seg" role="group" aria-label="Supply line lay"><button type="button" id="layRev">Reverse lay</button><button type="button" id="layFwd">Forward lay</button></div>
+      <p class="hint" id="layHint" style="margin:0 0 10px"></p>
+      <div class="row">
+        <label class="f">Supply hose<select id="setHose"><option value="5">5 inch LDH</option><option value="4">4 inch LDH</option><option value="3">Dual 3 inch lines</option></select></label>
+        <div><label class="f">Hose on each engine (ft)<input type="number" id="setHosePer" min="100" step="100"></label>
+        <p class="hint" id="dualHint" hidden>For dual lines, enter the length of dual line that one engine lays.</p></div>
+      </div>
+      <div class="row">
+        <label class="f">Maximum PDP<select id="setCap"><option value="150">150 PSI</option><option value="175">175 PSI</option><option value="185">185 PSI</option><option value="200">200 PSI</option></select></label>
+        <label class="f">Intake pressure residual<select id="setRes"><option value="20">20 PSI</option><option value="50">50 PSI</option></select></label>
+      </div>
+      <div class="row">
+        <label class="f">Hose slack allowance<span class="q" tabindex="0" role="button" aria-label="What is the hose slack allowance?" onclick="event.preventDefault()">?<span class="tip" role="tooltip">The page adds this percent to the route length. Hose does not lie in a straight line. 10% adds 100 ft to each 1,000 ft.</span></span><select id="setSlack" aria-label="Hose slack allowance"><option value="0">0%</option><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option></select></label>
+      </div>
+      <p class="hint">These are your defaults. Change them for this plan if necessary.</p>
+      </div></div>
+    </div>
+
+    <div class="sec" data-k="route">
+      <button type="button" class="su" aria-expanded="false"><i>3. Route</i><span></span><u>Make</u></button>
+      <div class="bd"><div>
+      <div class="row col">
+        <button class="btn primary" id="btnDraft">Auto draw route to closest hydrant</button>
+        <button class="btn" id="btnDraw">Manually draw route</button>
+      </div>
+      <p class="hint" id="distCount"></p>
+      <div class="row">
+        <button class="btn" id="btnUndo" disabled>Undo point</button>
+        <button class="btn" id="btnFinish" disabled>Finish</button>
+        <button class="btn" id="btnClear" disabled>Clear</button>
+      </div>
+      <div class="cf" id="clearBox" role="group" aria-label="Clear the route?" hidden><b>Clear the route?</b> The settings go back to your defaults.
+        <div class="row"><button class="btn primary" id="btnClearYes">Clear route</button><button class="btn" id="btnClearNo">Keep route</button></div>
+      </div>
+      <ol class="steps" id="steps"></ol>
+      <p class="hint">Drag a point to move it. Click a middle handle or the line to add a point. Click a point to remove it.</p>
+      <label class="hint" style="display:block;margin:0 0 10px"><input type="checkbox" id="showHandles" checked> Show edit handles</label>
+      </div></div>
+    </div>
+    <div id="status">Find the address in step 1.</div>
+
+    <div class="sec">
+      <h2>4. Read the result</h2>
+      <div id="results"><div class="empty">No route yet.</div></div>
+    </div>
+
+    <div class="sec">
+      <h2>Keep the plan</h2>
+      <div class="row">
+        <button class="btn" id="btnCard" disabled>Make card</button>
+        <button class="btn" id="btnSave" disabled>Save plan file</button>
+        <button class="btn" id="btnOpen">Open plan file</button>
+      </div>
+      <input type="file" id="fileOpen" accept=".json,application/json" hidden>
+      <label class="f">Notes for the card<input type="text" id="planNotes" placeholder="Example: gate code, turnaround, low wires"></label>
+    </div>
+  </aside>
+
+  <div id="right">
+    <div id="cardHead"></div>
+    <div id="main">
+      <div id="map"></div>
+      <div id="profileWrap">
+        <div id="profileHead"><b>Route profile</b><span id="profileRead">Ground height and hose pressure along the route</span></div>
+        <div id="profile"></div>
+      </div>
+    </div>
+    <div id="cardBody"></div>
+  </div>
+</div>
+
+<script type="application/json" id="district-data">__DISTRICT__</script>
+<script type="application/json" id="hydrant-data">[]</script>
+<script type="application/json" id="user-defaults">null</script>
+<script>/*LEAFLET_JS*/</script>
+
+<script id="core">
+/* Relay hydraulics. Pure functions, no page or network access. */
+var RelayCore = (function () {
+  'use strict';
+  // Hose 3 is two parallel 3 inch lines with 2.5 inch couplings (chart C = 0.8 on half of the flow in one line). It equals COEF 0.2 on the total flow.
+  // The owner said on 2026-11-27 that the chart table values are the formula values rounded for the pump panel.
+  // The page uses the formula and rounds each PDP up to the next 5 PSI.
+  var COEF = { 5: 0.08, 4: 0.2, 3: 0.2 };
+  var EP = 0.5;        // PSI per foot of climb (chart: 100 ft = 50 PSI)
+  var LINE_MIN = 10;   // minimum PSI in the hose at any point
+  var LDH_MAX = 200;   // LDH maximum pressure (chart)
+  var HOSE_MAX = { 5: 200, 4: 200, 3: 250 }; // maximum hose pressure by hose; 250 for dual 3 inch is the owner decision
+  var MAX_DRAFT_FT = 5280; // a road draft is not made when the road path is longer than 1 mile
+  var SHORT_DRIVE_FT = 100; // a road draft ends on the road when the address is closer than this
+  var DRIVE_MAX_FT = 1500; // no driveway line when the address is farther than this from the road (the grid size limit: the page must not freeze)
+  var DRIVE_CELL_FT = 4; // the driveway grid cell
+  var DRIVE_SLACK_FT = 300; // the grid reaches this far beyond the road distance of the address
+  var DRIVE_START_FT = 150; // the line starts on a painted cell no farther than this from the address
+  var DRIVE_GOAL_FT = 30; // the line ends at a cell this close to a road line
+  var DRIVE_TOL_FT = 5; // Douglas-Peucker tolerance for the cell path
+  var DRIVE_K = 364000; // feet in a degree of latitude in the driveway grid
+  function hoseMax(hose) { return HOSE_MAX[hose] || LDH_MAX; }
+  var MIN_PDP = 50;    // a pump at idle
+  var R_FT = 20902260; // mean earth radius, feet
+
+  function flPer100(hose, gpm) { return COEF[hose] * Math.pow(gpm / 100, 2); } // PSI for each 100 ft
+  function distFt(a, b) {
+    var k = Math.PI / 180, dLat = (b.lat - a.lat) * k, dLng = (b.lng - a.lng) * k;
+    var s = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(a.lat * k) * Math.cos(b.lat * k) * Math.pow(Math.sin(dLng / 2), 2);
+    return 2 * R_FT * Math.asin(Math.sqrt(s));
+  }
+  function routeFt(pts) { var t = 0; for (var i = 1; i < pts.length; i++) t += distFt(pts[i - 1], pts[i]); return t; }
+  function densify(pts, spacing, maxN) {
+    var total = routeFt(pts);
+    var sp = Math.max(spacing, total / Math.max(1, maxN - pts.length));
+    var out = [{ lat: pts[0].lat, lng: pts[0].lng }];
+    for (var i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i], d = distFt(a, b);
+      if (d < 0.5) continue;
+      var n = Math.max(1, Math.ceil(d / sp));
+      for (var j = 1; j <= n; j++) { var t = j / n; out.push({ lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + (b.lng - a.lng) * t }); }
+    }
+    return out;
+  }
+  // samples: [{lat,lng}], elevFt: ground heights, slack: 0.10 = 10% extra hose
+  function buildProfile(samples, elevFt, slack) {
+    var n = samples.length, d = [0], h = [0], z = elevFt.slice();
+    for (var i = 1; i < n; i++) {
+      var dd = distFt(samples[i - 1], samples[i]), dz = z[i] - z[i - 1];
+      d.push(d[i - 1] + dd);
+      h.push(h[i - 1] + Math.sqrt(dd * dd + dz * dz) * (1 + slack));
+    }
+    return { n: n, d: d, h: h, z: z };
+  }
+  function stats(p) {
+    var hi = -Infinity, lo = Infinity, grade = 0, gradeAt = 0, j = 0;
+    for (var i = 0; i < p.n; i++) { if (p.z[i] > hi) hi = p.z[i]; if (p.z[i] < lo) lo = p.z[i]; }
+    for (i = 0; i < p.n; i++) {
+      while (j < p.n - 1 && p.d[j] - p.d[i] < 100) j++;
+      var run = p.d[j] - p.d[i];
+      if (run >= 50) { var g = (p.z[j] - p.z[i]) / run; if (Math.abs(g) > Math.abs(grade)) { grade = g; gradeAt = p.h[i]; } }
+    }
+    return { mapFt: p.d[p.n - 1], hoseFt: p.h[p.n - 1], startZ: p.z[0], endZ: p.z[p.n - 1], net: p.z[p.n - 1] - p.z[0],
+      highAbove: hi - p.z[0], lowBelow: p.z[0] - lo, grade: grade, gradeAt: gradeAt };
+  }
+  function need(p, a, t, q, atIntake) { return (atIntake ? q.residual : q.lineMin) + q.fl * (p.h[t] - p.h[a]) + q.ep * (p.z[t] - p.z[a]); }
+  // farthest point a pump at index a can feed with discharge pressure P
+  function reach(p, a, P, q) {
+    var best = a;
+    for (var t = a + 1; t < p.n; t++) {
+      if (q.maxSeg && p.h[t] - p.h[a] > q.maxSeg + 1e-6) break; // one engine lays each section
+      var pr = P - q.fl * (p.h[t] - p.h[a]) - q.ep * (p.z[t] - p.z[a]);
+      if (pr < q.lineMin) break;
+      if (pr >= q.residual) best = t;
+    }
+    return best;
+  }
+  function place(p, P, q) {
+    var pos = [], a = 0;
+    for (var guard = 0; guard < 60; guard++) {
+      var b = reach(p, a, P, q);
+      if (b === p.n - 1) return pos;
+      if (b === a) return null;
+      pos.push(b); a = b;
+    }
+    return null;
+  }
+  // fewest engines at the maximum PDP, then the lowest equal pressure that keeps that count
+  function autoPlace(p, q) {
+    var base = place(p, q.cap, q);
+    if (!base) return null;
+    var k = base.length, lo = 0, hi = q.cap, best = base;
+    for (var i = 0; i < 26; i++) {
+      var mid = (lo + hi) / 2, r = place(p, mid, q);
+      if (r && r.length === k) { hi = mid; best = r; } else lo = mid;
+    }
+    return best;
+  }
+  function evaluate(p, relays, q) {
+    var eng = [0].concat(relays), segs = [], line = [], maxPdp = 0, over = false, overLdh = false, overHose = false, peak = 0, peakAt = 0;
+    for (var s = 0; s < eng.length; s++) {
+      var a = eng[s], b = s + 1 < eng.length ? eng[s + 1] : p.n - 1, req = 0;
+      for (var t = a + 1; t <= b; t++) { var r = need(p, a, t, q, t === b); if (r > req) req = r; }
+      var pdp = Math.max(q.minPdp, Math.ceil((req - 1e-6) / 5) * 5), segPeak = pdp; // always up to the next 5 PSI; 1e-6 only guards against float noise
+      line.push([p.h[a], pdp]);
+      for (t = a + 1; t <= b; t++) {
+        var pr = pdp - q.fl * (p.h[t] - p.h[a]) - q.ep * (p.z[t] - p.z[a]);
+        line.push([p.h[t], pr]);
+        if (pr > segPeak) segPeak = pr;
+        if (pr > peak) { peak = pr; peakAt = p.h[t]; }
+      }
+      var intake = pdp - q.fl * (p.h[b] - p.h[a]) - q.ep * (p.z[b] - p.z[a]);
+      var segOver = req > q.cap + 1e-6, segLdh = segPeak > q.ldhMax + 1;
+      var segHose = !!q.maxSeg && (p.h[b] - p.h[a]) > q.maxSeg + 1;
+      if (segOver) over = true; if (segLdh) overLdh = true; if (segHose) overHose = true; if (pdp > maxPdp) maxPdp = pdp;
+      segs.push({ from: a, to: b, at: p.h[a], z: p.z[a], hose: p.h[b] - p.h[a], climb: p.z[b] - p.z[a], req: req, pdp: pdp,
+        intake: intake, peak: segPeak, over: segOver, overLdh: segLdh, overHose: segHose, friction: q.fl * (p.h[b] - p.h[a]) });
+    }
+    return { segs: segs, line: line, maxPdp: maxPdp, over: over, overLdh: overLdh, overHose: overHose, peak: peak, peakAt: peakAt };
+  }
+  // o: {gpm, hose, cap, residual, maxSeg}; maxSeg = longest hose section one engine can lay, 0 = no limit; manual: relay sample indexes set by hand, or undefined
+  function solve(p, o, manual) {
+    var fl100 = flPer100(o.hose, o.gpm);
+    var q = { fl: fl100 / 100, ep: EP, cap: o.cap, residual: o.residual, lineMin: LINE_MIN, ldhMax: hoseMax(o.hose), minPdp: MIN_PDP, maxSeg: o.maxSeg || 0 };
+    var relays, auto = true, placed = true;
+    if (Array.isArray(manual)) {
+      relays = manual.filter(function (i, k, arr) { return i > 0 && i < p.n - 1 && arr.indexOf(i) === k; }).sort(function (x, y) { return x - y; });
+      auto = false;
+    } else { relays = autoPlace(p, q); if (!relays) { relays = []; placed = false; } }
+    var ev = evaluate(p, relays, q);
+    return { gpm: o.gpm, fl100: fl100, relays: relays, auto: auto, placed: placed, segs: ev.segs, line: ev.line, maxPdp: ev.maxPdp,
+      over: ev.over, overLdh: ev.overLdh, overHose: ev.overHose, peak: ev.peak, peakAt: ev.peakAt,
+      frictionAll: q.fl * p.h[p.n - 1], climbAll: EP * (p.z[p.n - 1] - p.z[0]) };
+  }
+
+  /* road draft: geometry and shortest path on the road lines */
+  var FT_DEG = R_FT * Math.PI / 180; // feet in one degree of latitude
+  // flat x, y in feet near latitude lat0; good for distances of a few miles
+  function xy(lng, lat, lat0) { return [lng * FT_DEG * Math.cos(lat0 * Math.PI / 180), lat * FT_DEG]; }
+  function segNear(p, a, b) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) : 0;
+    return { d: Math.sqrt(Math.pow(a[0] + t * dx - p[0], 2) + Math.pow(a[1] + t * dy - p[1], 2)), t: t };
+  }
+  // pt {lat,lng}; paths [[[lng,lat],...],...]; returns {ft, lat, lng, path, seg, t} for the nearest point on a path, or null
+  function nearestOnPaths(pt, paths) {
+    var p = xy(pt.lng, pt.lat, pt.lat), best = null;
+    for (var i = 0; i < paths.length; i++) for (var j = 1; j < paths[i].length; j++) {
+      var A = paths[i][j - 1], B = paths[i][j], n = segNear(p, xy(A[0], A[1], pt.lat), xy(B[0], B[1], pt.lat));
+      if (!best || n.d < best.ft) best = { ft: n.d, lat: A[1] + n.t * (B[1] - A[1]), lng: A[0] + n.t * (B[0] - A[0]), path: i, seg: j - 1, t: n.t };
+    }
+    return best;
+  }
+  // Douglas-Peucker: keep the points that are more than tolFt from the simplified line
+  function simplify(points, tolFt) {
+    if (points.length < 3) return points.slice();
+    var lat0 = points[0].lat, P = points.map(function (q) { return xy(q.lng, q.lat, lat0); }), keep = {}, stack = [[0, points.length - 1]];
+    keep[0] = keep[points.length - 1] = true;
+    while (stack.length) {
+      var s = stack.pop(), far = -1, fd = tolFt;
+      for (var i = s[0] + 1; i < s[1]; i++) { var d = segNear(P[i], P[s[0]], P[s[1]]).d; if (d > fd) { fd = d; far = i; } }
+      if (far > 0) { keep[far] = true; stack.push([s[0], far], [far, s[1]]); }
+    }
+    return points.filter(function (q, i) { return keep[i]; });
+  }
+  // GeoJSON Polygon or MultiPolygon; the even-odd rule handles holes
+  function pointInPolygon(lng, lat, g) {
+    var polys = g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
+    return polys.some(function (rings) {
+      var inside = false;
+      rings.forEach(function (r) {
+        for (var i = 0, j = r.length - 1; i < r.length; j = i++)
+          if ((r[i][1] > lat) !== (r[j][1] > lat) && lng < (r[j][0] - r[i][0]) * (lat - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) inside = !inside;
+      });
+      return inside;
+    });
+  }
+  function hpush(h, x) { h.push(x); for (var i = h.length - 1; i > 0;) { var p = (i - 1) >> 1; if (h[p][0] <= h[i][0]) break; var t = h[p]; h[p] = h[i]; h[i] = t; i = p; } }
+  function hpop(h) {
+    var top = h[0], last = h.pop();
+    if (h.length) {
+      h[0] = last;
+      for (var i = 0; ;) {
+        var l = 2 * i + 1, r = l + 1, m = i;
+        if (l < h.length && h[l][0] < h[m][0]) m = l; if (r < h.length && h[r][0] < h[m][0]) m = r;
+        if (m === i) break; var t = h[m]; h[m] = h[i]; h[i] = t; i = m;
+      }
+    }
+    return top;
+  }
+  // Driveway line. addr {lat,lng}; paths road lines [[lng,lat],...]; feats ArcGIS features (driveway and lot outlines) with geometry.rings.
+  // The outlines are painted on a grid. The cheapest path on painted cells (dearer near an outline edge, so it keeps to the middle) runs from
+  // the cell nearest the address to a cell near a road line. Returns null, or {points (road entry first, address last), ft, entry}.
+  function drivewayLine(addr, paths, feats) {
+    var A = nearestOnPaths(addr, paths);
+    if (!A || A.ft < SHORT_DRIVE_FT || A.ft > DRIVE_MAX_FT) return null;
+    var C = DRIVE_CELL_FT, K = DRIVE_K, cx = Math.cos(addr.lat * Math.PI / 180), ax = addr.lng * K * cx, ay = addr.lat * K, i, j;
+    var lim = Math.floor((A.ft + DRIVE_SLACK_FT) / C), L = lim + 2, n = 2 * L + 1, N = n * n; // cells -lim-1 to lim+1 are used; the rest is a margin
+    var cell = new Uint8Array(N), ix = function (a, b) { return (b + L) * n + a + L; }; // cell: 0 none, 1 widened only (not a start), 2 painted
+    feats.forEach(function (f) {
+      var rings = ((f.geometry || {}).rings || []).map(function (r) { return r.map(function (p) { return [(p[0] * K * cx - ax) / C, (p[1] * K - ay) / C]; }); }), lo = Infinity, hi = -Infinity;
+      rings.forEach(function (r) { r.forEach(function (p) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }); });
+      for (var j = Math.max(-lim, Math.floor(lo)); j <= Math.min(lim, Math.ceil(hi)); j++) { // scanline fill, even-odd rule
+        var y = j + 0.5, xs = [];
+        rings.forEach(function (r) { for (var i = 0, k = r.length - 1; i < r.length; k = i++) if ((r[k][1] > y) !== (r[i][1] > y)) xs.push(r[k][0] + (y - r[k][1]) * (r[i][0] - r[k][0]) / (r[i][1] - r[k][1])); });
+        xs.sort(function (p, q) { return p - q; });
+        for (var m = 0; m + 1 < xs.length; m += 2) for (var a = Math.max(-lim, Math.ceil(xs[m] - 0.5)); a <= Math.min(lim, Math.floor(xs[m + 1] - 0.5)); a++) cell[ix(a, j)] = 2;
+      }
+    });
+    var NB = [1, -1, n, -n];
+    for (j = -lim; j <= lim; j++) for (i = -lim; i <= lim; i++) if (cell[ix(i, j)] === 2) NB.forEach(function (d) { if (!cell[ix(i, j) + d]) cell[ix(i, j) + d] = 1; }); // widen by one cell: two outlines that almost touch join
+    var s = -1, sd = Infinity, r0 = Math.ceil(DRIVE_START_FT / C) + 1;
+    for (j = -r0; j <= r0; j++) for (i = -r0; i <= r0; i++) if (cell[ix(i, j)] === 2) { var d0 = Math.hypot((i + 0.5) * C, (j + 0.5) * C); if (d0 < sd) { sd = d0; s = ix(i, j); } }
+    if (s < 0 || sd > DRIVE_START_FT) return null;
+    var edge = new Uint8Array(N), q = new Int32Array(N), qh = 0, qt = 0, c; // edge: cells to the outline edge, 4 at most (0 means 4 or more)
+    for (c = 0; c < N; c++) if (cell[c] && (!cell[c + 1] || !cell[c - 1] || !cell[c + n] || !cell[c - n])) { edge[c] = 1; q[qt++] = c; }
+    while (qh < qt) { c = q[qh++]; if (edge[c] < 4) NB.forEach(function (d) { if (cell[c + d] && !edge[c + d]) { edge[c + d] = edge[c] + 1; q[qt++] = c + d; } }); }
+    // road segments near the grid, in feet from the address; hot is a coarse grid: only a cell near one can reach a road line
+    var M = (lim + 2) * C + DRIVE_GOAL_FT, HC = 32, HO = Math.ceil(M / HC) + 1, hn = 2 * HO + 1, hot = new Uint8Array(hn * hn), seg = [];
+    paths.forEach(function (p) {
+      for (var k = 1; k < p.length; k++) {
+        var x1 = p[k - 1][0] * K * cx - ax, y1 = p[k - 1][1] * K - ay, x2 = p[k][0] * K * cx - ax, y2 = p[k][1] * K - ay;
+        if (Math.min(x1, x2) > M || Math.max(x1, x2) < -M || Math.min(y1, y2) > M || Math.max(y1, y2) < -M) continue;
+        seg.push(x1, y1, x2, y2);
+        var st = Math.floor(Math.hypot(x2 - x1, y2 - y1) / 8) + 1;
+        for (var t = 0; t <= st; t++) {
+          var hx = Math.floor((x1 + (x2 - x1) * t / st) / HC) + HO, hy = Math.floor((y1 + (y2 - y1) * t / st) / HC) + HO;
+          for (var u = -1; u <= 1; u++) for (var v = -1; v <= 1; v++) if (hx + u >= 0 && hx + u < hn && hy + v >= 0 && hy + v < hn) hot[(hy + v) * hn + hx + u] = 1;
+        }
+      }
+    });
+    function onRoad(x, y) { // the nearest road point when it is within DRIVE_GOAL_FT, else null
+      var best = Infinity, bp = null;
+      for (var k = 0; k < seg.length; k += 4) {
+        var dx = seg[k + 2] - seg[k], dy = seg[k + 3] - seg[k + 1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((x - seg[k]) * dx + (y - seg[k + 1]) * dy) / L2)) : 0;
+        var d = Math.hypot(x - seg[k] - t * dx, y - seg[k + 1] - t * dy);
+        if (d < best) { best = d; bp = [seg[k] + t * dx, seg[k + 1] + t * dy]; }
+      }
+      return best <= DRIVE_GOAL_FT ? bp : null;
+    }
+    var dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), h = [[0, s]], goal = -1, rp = null;
+    dist[s] = 0;
+    while (h.length) {
+      var top = hpop(h), g = top[1], ci = g % n - L, cj = (g - g % n) / n - L, hx = Math.floor((ci + 0.5) * C / HC) + HO, hy = Math.floor((cj + 0.5) * C / HC) + HO;
+      if (top[0] > dist[g]) continue;
+      if (hx >= 0 && hx < hn && hy >= 0 && hy < hn && hot[hy * hn + hx] && (rp = onRoad((ci + 0.5) * C, (cj + 0.5) * C))) { goal = g; break; }
+      for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) {
+        var nc = g + dy * n + dx;
+        if ((dx || dy) && cell[nc]) { var nd = top[0] + Math.hypot(dx, dy) * C * (1 + 2 / (edge[nc] || 4)); if (nd < dist[nc]) { dist[nc] = nd; prev[nc] = g; hpush(h, [nd, nc]); } }
+      }
+    }
+    if (goal < 0) return null;
+    var ll = function (x, y) { return { lat: (ay + y) / K, lng: (ax + x) / (K * cx) }; }, cells = [];
+    for (c = goal; c >= 0; c = prev[c]) cells.push(ll((c % n - L + 0.5) * C, ((c - c % n) / n - L + 0.5) * C));
+    var entry = ll(rp[0], rp[1]), points = [{ lat: entry.lat, lng: entry.lng }].concat(simplify(cells, DRIVE_TOL_FT), [{ lat: addr.lat, lng: addr.lng }]), ft = 0;
+    for (i = 1; i < points.length; i++) ft += Math.hypot((points[i].lng - points[i - 1].lng) * K * cx, (points[i].lat - points[i - 1].lat) * K);
+    return { points: points, ft: Math.round(ft), entry: entry };
+  }
+  // addr {lat,lng}; hydrants [[lng,lat,num,code]]; roads [{name, path:[[lng,lat],...]}]; o {box:[w,s,e,n], addrMaxFt, hydMaxFt, tolFt, maxFt (default MAX_DRAFT_FT), why}
+  // on failure it returns null and sets o.why: 'road' (no road near the address), 'hydrant' (no hydrant joins by road), or 'far' (the road path is longer than MAX_DRAFT_FT; o.hydrant and o.roadFt tell which and how far)
+  // returns null or {points (water order), hydrant, roadFt, streets (most-used first), shortDrive}
+  // shortDrive: the address is closer than SHORT_DRIVE_FT to the road, so the draft ends at the road point and has no address point
+  function draftRoute(addr, hydrants, roads, o) {
+    o = o || {};
+    var paths = roads.map(function (r) { return r.path; }), A = nearestOnPaths(addr, paths), bx = o.box;
+    if (!A || A.ft > (o.addrMaxFt || 500)) { o.why = 'road'; return null; }
+    var cuts = [A], hyd = [];
+    hydrants.forEach(function (h) {
+      if (bx && (h[0] < bx[0] || h[1] < bx[1] || h[0] > bx[2] || h[1] > bx[3])) return;
+      var n = nearestOnPaths({ lat: h[1], lng: h[0] }, paths);
+      if (n && n.ft <= (o.hydMaxFt || 150)) { n.h = h; hyd.push(n); cuts.push(n); }
+    });
+    if (!hyd.length) { o.why = 'hydrant'; return null; }
+    // nodes are road points rounded to 1e-5 degrees, so roads join where they share a point
+    var coord = {}, adj = {}, bySeg = {};
+    function node(lng, lat) { var k = lng.toFixed(5) + ',' + lat.toFixed(5); if (!coord[k]) { coord[k] = { lat: lat, lng: lng }; adj[k] = []; } return k; }
+    function edge(a, b, name) { if (a === b) return; var w = distFt(coord[a], coord[b]); adj[a].push({ to: b, w: w, name: name }); adj[b].push({ to: a, w: w, name: name }); }
+    cuts.forEach(function (c) { c.key = node(c.lng, c.lat); (bySeg[c.path + ':' + c.seg] = bySeg[c.path + ':' + c.seg] || []).push(c); });
+    roads.forEach(function (r, i) {
+      for (var j = 1; j < r.path.length; j++) {
+        var prev = node(r.path[j - 1][0], r.path[j - 1][1]);
+        (bySeg[i + ':' + (j - 1)] || []).sort(function (x, y) { return x.t - y.t; }).forEach(function (c) { edge(prev, c.key, r.name); prev = c.key; });
+        edge(prev, node(r.path[j][0], r.path[j][1]), r.name);
+      }
+    });
+    var dist = {}, from = {}, heap = [[0, A.key]];
+    dist[A.key] = 0;
+    while (heap.length) {
+      var top = hpop(heap);
+      if (top[0] > dist[top[1]]) continue;
+      adj[top[1]].forEach(function (e) {
+        var nd = top[0] + e.w;
+        if (dist[e.to] === undefined || nd < dist[e.to]) { dist[e.to] = nd; from[e.to] = { k: top[1], e: e }; hpush(heap, [nd, e.to]); }
+      });
+    }
+    var best = null;
+    hyd.forEach(function (c) { var d = dist[c.key]; if (d !== undefined && (!best || d + c.ft < best.d + best.c.ft)) best = { c: c, d: d }; });
+    if (!best) { o.why = 'hydrant'; return null; }
+    if (best.d > (o.maxFt != null ? o.maxFt : MAX_DRAFT_FT)) { o.why = 'far'; o.hydrant = best.c.h; o.roadFt = best.d; return null; }
+    // walk back from the hydrant road point to the address road point: this is water order
+    var road = [], used = {}, k = best.c.key;
+    while (k !== A.key) { road.push(coord[k]); var f = from[k]; used[f.e.name] = (used[f.e.name] || 0) + f.e.w; k = f.k; }
+    road.push(coord[A.key]);
+    var h = best.c.h, streets = Object.keys(used).filter(Boolean).sort(function (x, y) { return used[y] - used[x] || (x < y ? -1 : 1); });
+    var shortDrive = A.ft < SHORT_DRIVE_FT;
+    return { points: [{ lat: h[1], lng: h[0] }].concat(simplify(road, o.tolFt || 8), shortDrive ? [] : [{ lat: addr.lat, lng: addr.lng }]), hydrant: h, roadFt: best.d, streets: streets, shortDrive: shortDrive };
+  }
+  return { flPer100: flPer100, distFt: distFt, routeFt: routeFt, densify: densify, buildProfile: buildProfile, stats: stats, solve: solve,
+    nearestOnPaths: nearestOnPaths, drivewayLine: drivewayLine, simplify: simplify, pointInPolygon: pointInPolygon, draftRoute: draftRoute,
+    EP: EP, LINE_MIN: LINE_MIN, LDH_MAX: LDH_MAX, HOSE_MAX: HOSE_MAX, hoseMax: hoseMax, SHORT_DRIVE_FT: SHORT_DRIVE_FT, MAX_DRAFT_FT: MAX_DRAFT_FT, DRIVE_MAX_FT: DRIVE_MAX_FT };
+})();
+if (typeof module !== 'undefined') module.exports = RelayCore;
+</script>
+
+<script id="appjs">
+(function () {
+  'use strict';
+  // The page text before any code changes it. A saved copy starts from this text. No earlier script changes the page.
+  var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  var $ = function (id) { return document.getElementById(id); };
+  var TOWN = 'https://hostingdata3.tighebond.com/arcgis/rest/services/NewCanaanCT'; // Town of New Canaan GIS, Tighe & Bond
+  var USGS_SAMPLES = 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/getSamples';
+  var EPQS = 'https://epqs.nationalmap.gov/v1/json';
+  // A card block shows a flow only when it needs 5 relay engines or fewer (Alex, 2026-11-27).
+  var FLOWS = [500, 750, 1000, 1250, 1500, 2000], CARD_FLOWS = [500, 1250, 2000], CARD_MAX_RELAYS = 5, cardPrevFlow = 0, M2FT = 3.280839895, STORE = 'nc-relay-pilot-v1';
+  var DEFAULTS = { hose: 5, cap: 185, residual: 20, slack: 10, hosePerEngine: 1000, lay: null };
+  var LAY = {
+    reverse: { name: 'Reverse lay', hint: 'Trace from the attack engine back to the water source.',
+      steps: ['Select <b>Manually draw route</b>.', 'Click the attack engine position first.', 'Click along the hose path. Follow the driveway back to the road.', 'Click the water source last. A click near a hydrant snaps to it. Select <b>Finish</b>.'] },
+    forward: { name: 'Forward lay', hint: 'Trace from the water source to the attack engine.',
+      steps: ['Select <b>Manually draw route</b>.', 'Click the water source first. A click near a hydrant snaps to it.', 'Click along the hose path. Follow the driveway.', 'Click the attack engine position last. Select <b>Finish</b>.'] }
+  };
+  var state = { name: '', notes: '', sourceType: '', points: [], drawing: false, flow: 750, samples: null, elevFt: null,
+    profile: null, results: {}, manual: {}, sourceHydrant: null, draft: false, settings: Object.assign({}, DEFAULTS) };
+  var district = JSON.parse($('district-data').textContent).features[0], hIn = []; // the town line. hIn[i]: is hydrant i inside it
+  var hydrants = JSON.parse($('hydrant-data').textContent); // [lng, lat, number, district]
+
+  /* ---------- defaults: built-in (New Canaan), then the file block, then this browser. A later layer wins. ---------- */
+  var DKEY = 'nc-relay-defaults-v1', DKEYS = ['hose', 'cap', 'residual', 'slack', 'hosePerEngine'];
+  var fileDefaults = null;
+  try { fileDefaults = JSON.parse($('user-defaults').textContent); } catch (e) { /* no file defaults */ }
+  function inList(id, v) { return [].some.call($(id).options, function (o) { return +o.value === v; }); }
+  var VALID = {
+    hose: function (v) { return v === 5 || v === 4 || v === 3; },
+    cap: function (v) { return inList('setCap', v); },
+    residual: function (v) { return v === 20 || v === 50; },
+    slack: function (v) { return inList('setSlack', v); },
+    hosePerEngine: function (v) { return typeof v === 'number' && isFinite(v) && v >= 100; }
+  };
+  function layer(o) { var r = {}; DKEYS.forEach(function (k) { if (o && VALID[k](o[k])) r[k] = o[k]; }); return r; }
+  function has(o) { return Object.keys(layer(o)).length > 0; }
+  // a saved copy keeps its own browser storage, so the storage of the first page does not replace the file defaults
+  if (has(fileDefaults)) { var ns = '-' + JSON.stringify(layer(fileDefaults)); STORE += ns; DKEY += ns; }
+  function browserDefaults() { try { return JSON.parse(localStorage.getItem(DKEY)); } catch (e) { return null; } }
+  function effDefaults() { return Object.assign({}, DEFAULTS, layer(fileDefaults), layer(browserDefaults())); }
+  function summary(d) {
+    return (d.hose === 3 ? 'dual 3' : d.hose) + ' inch, ' + d.cap + ' PSI, ' + d.residual + ' PSI, ' + d.slack + '%, ' + fmt(d.hosePerEngine) + ' ft';
+  }
+  function current() { var d = {}; DKEYS.forEach(function (k) { d[k] = state.settings[k]; }); return d; }
+  state.settings = effDefaults();
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+  function sign(n) { var r = Math.round(n); return (r > 0 ? '+' : '') + r.toLocaleString('en-US'); }
+  function up100(n) { return Math.ceil((n - 0.5) / 100) * 100; }
+  function setStatus(msg, cls) { var s = $('status'); s.textContent = msg; s.className = cls || ''; }
+
+  /* ---------- map ---------- */
+  var map = L.map('map', { preferCanvas: true, maxZoom: 21, zoomSnap: 0.5 });
+  var ExportLayer = L.TileLayer.extend({
+    getTileUrl: function (c) {
+      var ts = this.getTileSize(), nw = L.point(c.x * ts.x, c.y * ts.y), se = nw.add(ts), crs = this._map.options.crs;
+      var a = crs.project(this._map.unproject(nw, c.z)), b = crs.project(this._map.unproject(se, c.z));
+      var u = this._url + '?bbox=' + [a.x, b.y, b.x, a.y].join(',') + '&bboxSR=3857&imageSR=3857&size=' + ts.x + ',' + ts.y +
+        '&format=' + this.options.format + '&transparent=' + (this.options.transparent ? 'true' : 'false') + '&f=image';
+      if (this.options.layers) u += '&layers=' + encodeURIComponent(this.options.layers);
+      return u;
+    }
+  });
+  // v0.28 ready-made town tiles (Alex, 2026-11-28). The server draws an export image new each time: about 1 s for each image close in. A ready-made tile comes in under 0.1 s.
+  // The town tile grid is not the standard web grid. It has its own origin and its own pixel sizes (lods, in metres), so this layer places each tile itself.
+  // box is the tile area [xmin, ymin, xmax, ymax] in web mercator metres. When no tile of a view loads, the layer changes to the export images.
+  var TILE_OX = -20037700, TILE_OY = 30241100, TILE_PX = 256;
+  var TownTiles = L.Layer.extend({
+    initialize: function (svc, box, lods, o) { L.setOptions(this, o); this._svc = svc; this._box = box; this._lods = lods; this._img = {}; },
+    onAdd: function (map) {
+      this._el = L.DomUtil.create('div', 'towntiles leaflet-zoom-animated', map.getPane('tilePane'));
+      map.on('moveend zoomend viewreset', this._draw, this); map.on('zoomanim', this._anim, this);
+      if (this._fb) map.addLayer(this._fb); else this._draw();
+    },
+    onRemove: function (map) {
+      map.off('moveend zoomend viewreset', this._draw, this); map.off('zoomanim', this._anim, this);
+      L.DomUtil.remove(this._el); this._img = {}; if (this._fb) map.removeLayer(this._fb);
+    },
+    _anim: function (e) { if (this._org) L.DomUtil.setTransform(this._el, this._map._latLngToNewLayerPoint(this._org, e.zoom, e.center), this._map.getZoomScale(e.zoom, this._z)); },
+    _place: function (k) { // k is level/row/column
+      var map = this._map, crs = map.options.crs, v = k.split('/'), s = TILE_PX * this._lods[+v[0]], im = this._img[k];
+      var at = function (col, row) { return map.latLngToLayerPoint(crs.unproject(L.point(TILE_OX + col * s, TILE_OY - row * s))).round(); }, a = at(+v[2], +v[1]), z = at(+v[2] + 1, +v[1] + 1);
+      im.style.left = a.x + 'px'; im.style.top = a.y + 'px'; im.style.width = (z.x - a.x) + 'px'; im.style.height = (z.y - a.y) + 'px';
+    },
+    _draw: function () {
+      if (this._fb) return;
+      var map = this._map, crs = map.options.crs, self = this, bx = this._box, r = 156543.03392804097 / Math.pow(2, map.getZoom()), lv = this._lods.length - 1, keep = {}, k;
+      for (var i = 0; i < this._lods.length; i++) if (this._lods[i] <= r * 1.35) { lv = i; break; } // the coarsest level that is not stretched more than 1.35 times
+      this._org = map.layerPointToLatLng([0, 0]); this._z = map.getZoom(); L.DomUtil.setTransform(this._el, L.point(0, 0), 1);
+      var s = TILE_PX * this._lods[lv], b = map.getPixelBounds(), nw = crs.project(map.unproject(b.min)), se = crs.project(map.unproject(b.max));
+      var c0 = Math.floor((Math.max(nw.x, bx[0]) - TILE_OX) / s) - 1, c1 = Math.floor((Math.min(se.x, bx[2]) - TILE_OX) / s) + 1, r0 = Math.floor((TILE_OY - Math.min(nw.y, bx[3])) / s) - 1, r1 = Math.floor((TILE_OY - Math.max(se.y, bx[1])) / s) + 1;
+      this._keep = keep; var done = function () { self._check(); };
+      for (var row = r0; row <= r1; row++) for (var col = c0; col <= c1; col++) {
+        k = lv + '/' + row + '/' + col; keep[k] = 1;
+        if (this._img[k]) continue;
+        var im = this._img[k] = document.createElement('img'); im.alt = ''; im.draggable = false;
+        im.onload = function () { this._done = true; done(); }; im.onerror = function () { this._done = this._bad = true; this.style.display = 'none'; done(); };
+        im.src = TOWN + this._svc + '/tile/' + k; this._el.appendChild(im);
+      }
+      for (k in this._img) this._place(k);
+      done();
+    },
+    _check: function () { // old tiles stay until the tiles of the new view are complete, so a zoom does not show an empty map
+      var self = this, keep = this._keep, ks = Object.keys(keep);
+      if (this._fb || ks.some(function (k) { return !self._img[k] || !self._img[k]._done; })) return;
+      Object.keys(this._img).forEach(function (k) { if (!keep[k]) { L.DomUtil.remove(self._img[k]); delete self._img[k]; } });
+      if (ks.length && ks.every(function (k) { return self._img[k]._bad; })) this._fail();
+    },
+    _fail: function () { // the tiles do not answer: use the export images, as before v0.28
+      this._fb = new ExportLayer(TOWN + this._svc + '/export', { format: 'jpg', tileSize: 512, maxZoom: 21 });
+      this._el.innerHTML = ''; this._img = {}; this._map.addLayer(this._fb);
+    }
+  });
+  var bases = {
+    'Town street map': new TownTiles('/NewCanaanBasemapPlanimetric/MapServer', [-8193920, 5028335, -8170440, 5044421],
+      [25.400050800101603, 19.0500381000762, 12.700025400050801, 6.350012700025401, 3.1750063500127004, 1.5875031750063502, 0.63500127000254, 0.31750063500127, 0.158750317500635, 0.0793751587503175, 0.06350012700025401], { attribution: 'Town of New Canaan GIS, Tighe & Bond' }),
+    'Aerial photo': new TownTiles('/NewCanaanOrtho/MapServer', [-8196034, 5027001, -8169139, 5044996],
+      [25.400050800101603, 12.700025400050801, 6.350012700025401, 3.1750063500127004, 1.5875031750063502, 1.27000254000508, 0.95250190500381, 0.63500127000254, 0.31750063500127, 0.158750317500635, 0.0793751587503175], { attribution: 'Town of New Canaan GIS, Tighe & Bond' }),
+    'USGS topo map': L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 16, attribution: 'USGS The National Map' })
+  };
+  var contours = new ExportLayer(TOWN + '/NewCanaanDynamic/MapServer/export', { format: 'png32', transparent: true, layers: 'show:40,41', tileSize: 512, minZoom: 18, maxZoom: 21, attribution: 'Town of New Canaan GIS, Tighe & Bond' });
+  var plani = new ExportLayer(TOWN + '/NewCanaanDynamic/MapServer/export', { format: 'png32', transparent: true, layers: 'show:1', tileSize: 512, minZoom: 15, maxZoom: 21, opacity: 0.75 });
+  var districtLayer = L.geoJSON(null, { style: { color: '#b3261e', weight: 3, fill: false, dashArray: '8 5' }, interactive: false });
+  var hydrantLayer = L.layerGroup(), ctl = null;
+  bases['Town street map'].addTo(map); districtLayer.addTo(map); hydrantLayer.addTo(map);
+  var dryIcon = L.divIcon({ className: '', html: '<div class="dry"></div>', iconSize: [11, 11] });
+  // draw only the hydrants in view, at zoom 14 or closer
+  function drawHydrants() {
+    hydrantLayer.clearLayers();
+    if (map.getZoom() < 14) return;
+    var b = map.getBounds().pad(0.2);
+    hydrants.forEach(function (h, i) {
+      if (!b.contains([h[1], h[0]])) return;
+      if (h[3] === 'DRY') { L.marker([h[1], h[0]], { interactive: false, icon: dryIcon }).addTo(hydrantLayer); return; }
+      L.circleMarker([h[1], h[0]], { radius: 4, weight: 1, color: '#fff', fillColor: hIn[i] ? '#d0211c' : '#5b6b7b', fillOpacity: 0.95, interactive: false }).addTo(hydrantLayer);
+    });
+  }
+  map.on('moveend', drawHydrants);
+  // user: true when the user changed the choice; fit: move the map to the district
+  var PHONE = window.matchMedia('(max-width:900px)').matches; // read once at load
+  // v0.25: the layer list has a title and a close button. The layers button opens it again.
+  // collapsed: false keeps Leaflet from opening on hover and closing on a map click. This page sets open or closed itself.
+  // The district change builds a new list, so layersOpen keeps the state.
+  var layersOpen = !PHONE;
+  function layerUi() {
+    var c = ctl.getContainer(), sec = c.querySelector('.leaflet-control-layers-list'), link = c.querySelector('.leaflet-control-layers-toggle');
+    var hd = L.DomUtil.create('div', 'lh'); hd.innerHTML = '<b>Map layers</b><button type="button" class="lx" aria-label="Close the map layer list">&times;</button>';
+    sec.insertBefore(hd, sec.firstChild);
+    link.title = 'Map layers'; link.setAttribute('aria-label', 'Open the map layer list');
+    function set(open, focus) {
+      layersOpen = open; if (open) ctl.expand(); else ctl.collapse();
+      link.setAttribute('aria-expanded', String(open));
+      if (focus) (open ? hd.lastChild : link).focus();
+    }
+    hd.lastChild.onclick = function () { set(false, true); };
+    L.DomEvent.on(link, 'click', function () { set(true, true); });
+    c.addEventListener('keydown', function (e) { if (e.key === 'Escape' && layersOpen) { e.stopPropagation(); set(false, true); } });
+    set(layersOpen, false);
+  }
+  function applyDistrict(fit) {
+    districtLayer.clearLayers(); districtLayer.addData(district);
+    var bb = districtLayer.getBounds();
+    hIn = hydrants.map(function (h) { return bb.contains([h[1], h[0]]) && RelayCore.pointInPolygon(h[0], h[1], district.geometry); });
+    if (ctl) ctl.remove();
+    var ov = {}; ov['New Canaan town line'] = districtLayer; ov['Hydrants and dry hydrants'] = hydrantLayer; ov['5 ft contours (zoom in close)'] = contours; ov['Buildings'] = plani;
+    ctl = L.control.layers(bases, ov, { collapsed: false, position: 'topright' }).addTo(map); layerUi();
+    if (fit !== false) map.fitBounds(bb, { padding: [10, 10] });
+    drawHydrants();
+    var nd = hydrants.filter(function (h) { return h[3] === 'DRY'; }).length;
+    $('distCount').textContent = fmt(hydrants.length - nd) + ' hydrants and ' + fmt(nd) + ' dry hydrants in New Canaan (town data). The hydrant survey is from 2005 and can be incomplete.';
+    renderFold();
+  }
+  $('geoText').placeholder = 'Street address in New Canaan';
+  L.control.scale({ metric: false, maxWidth: 160 }).addTo(map);
+  var legend = L.control({ position: 'topleft' });
+  legend.onAdd = function () { var d = L.DomUtil.create('div', 'lgd'); d.innerHTML = '<div><i></i>Hydrant</div><div><i class="b"></i>Dry hydrant</div>'; L.DomEvent.disableClickPropagation(d); return d; };
+  legend.addTo(map);
+
+  var routeGroup = L.layerGroup().addTo(map), engineGroup = L.layerGroup().addTo(map), vertexGroup = L.layerGroup().addTo(map);
+  var hoverMarker = null, geoMarker = null, found = null, awaitSrc = false; // found: the address from the last search; awaitSrc: the next map click is the water source
+
+  function nearestHydrant(latlng, px, maxFt, dry) { // dry: true takes dry hydrants only, false takes none, undefined takes all
+    var p = map.latLngToContainerPoint(latlng), best = null, bd = px;
+    for (var i = 0; i < hydrants.length; i++) {
+      var h = hydrants[i];
+      if (dry != null && (h[3] === 'DRY') !== dry) continue;
+      if (Math.abs(h[1] - latlng.lat) > 0.01 || Math.abs(h[0] - latlng.lng) > 0.01) continue;
+      var d = p.distanceTo(map.latLngToContainerPoint([h[1], h[0]]));
+      if (d <= bd && (!maxFt || RelayCore.distFt({ lat: h[1], lng: h[0] }, latlng) <= maxFt)) { bd = d; best = h; }
+    }
+    return best;
+  }
+  // the water source is always points[0]; snap it to a hydrant when one is close
+  function snapSource() {
+    if (!state.points.length) return;
+    var p0 = state.points[0], dry = state.sourceType === 'Draft site', h = nearestHydrant(L.latLng(p0.lat, p0.lng), 16, 75, dry); // a draft site snaps to a dry hydrant
+    if (h) { state.points[0] = { lat: h[1], lng: h[0] }; state.sourceHydrant = { num: h[2], code: h[3] }; if (!dry) $('sourceType').value = state.sourceType = 'Hydrant'; }
+    else state.sourceHydrant = null;
+  }
+  function renderLay() {
+    var lay = state.settings.lay;
+    $('layRev').classList.toggle('on', lay === 'reverse'); $('layFwd').classList.toggle('on', lay === 'forward');
+    $('layRev').disabled = $('layFwd').disabled = state.drawing;
+    $('layHint').textContent = lay ? LAY[lay].hint : 'Select a lay type first. It sets the click order.';
+    $('steps').innerHTML = (lay ? LAY[lay].steps : ['Select <b>Reverse lay</b> or <b>Forward lay</b>.', 'Select <b>Manually draw route</b>.', 'Click the hose path on the map.', 'Select <b>Finish</b>.']).map(function (t) { return '<li>' + t + '</li>'; }).join('');
+  }
+  function setLay(v) {
+    if (state.drawing) return;
+    state.settings.lay = v; renderLay(); render();
+    if (!state.points.length) setStatus(LAY[v].name + ' selected. Select Auto draw route, or Manually draw route.');
+  }
+  map.on('click', function (e) {
+    if (state.drawing) { addPoint(e.latlng); return; }
+    if (awaitSrc) { // a draft site click snaps to a dry hydrant in 75 ft
+      awaitSrc = false; var dh = state.sourceType === 'Draft site' ? nearestHydrant(e.latlng, 16, 75, true) : null;
+      roadDraft(found, ++geoToken, dh ? { lat: dh[1], lng: dh[0], h: dh } : { lat: e.latlng.lat, lng: e.latlng.lng }); return;
+    }
+    var h = nearestHydrant(e.latlng, 10);
+    if (h) L.popup().setLatLng([h[1], h[0]]).setContent('<b>' + (h[3] === 'DRY' ? 'Dry hydrant ' : 'Hydrant ') + esc(h[2] || '(no number)') + '</b><br>Town of New Canaan data').openOn(map);
+  });
+
+  /* ---------- map undo: one level, not while tracing ---------- */
+  var udBox = document.createElement('div'), udText = document.createElement('span'), udBtn = document.createElement('button'), udSnap = null, udSeen = '';
+  udBox.className = 'ud'; udBox.hidden = true; udText.setAttribute('role', 'status');
+  udBtn.className = 'btn small'; udBtn.textContent = 'Undo';
+  udBox.appendChild(udText); udBox.appendChild(udBtn); map.getContainer().appendChild(udBox);
+  L.DomEvent.disableClickPropagation(udBox);
+  function snap() { return JSON.parse(JSON.stringify({ points: state.points, manual: state.manual, sourceHydrant: state.sourceHydrant, draft: state.draft })); }
+  function hideUd() { udBox.hidden = true; udSnap = null; }
+  // Show the box only when the edit changed something.
+  function edited(before, text) {
+    if (state.drawing || !before || JSON.stringify(before) === JSON.stringify(snap())) return;
+    udSnap = before; udText.textContent = text; udSeen = state.flow + JSON.stringify(state.settings); udBox.hidden = false;
+  }
+  udBtn.onclick = function () {
+    var s = udSnap; if (!s) return;
+    var same = JSON.stringify(s.points) === JSON.stringify(state.points);
+    state.points = s.points; state.manual = s.manual; state.sourceHydrant = s.sourceHydrant; state.draft = s.draft;
+    hideUd();
+    if (same) recalc(); else { drawRoute(); compute(); }
+    map.getContainer().focus();
+  };
+
+  /* ---------- route drawing ---------- */
+  function addPoint(latlng) {
+    var p = { lat: latlng.lat, lng: latlng.lng }, rev = state.settings.lay === 'reverse';
+    // points are kept in water order: source first, attack engine last
+    if (rev) { state.points.unshift(p); state.sourceHydrant = null; }
+    else { state.points.push(p); if (state.points.length === 1) snapSource(); }
+    state.manual = {}; state.draft = false;
+    drawRoute(); drawStatus();
+  }
+  function drawStatus() {
+    var n = state.points.length;
+    if (!state.drawing) return;
+    if (state.settings.lay === 'reverse') {
+      if (n === 0) setStatus('Reverse lay. Click the attack engine position on the map.');
+      else if (n === 1) setStatus('Attack engine position set. Now click along the hose path, back to the water source.');
+      else setStatus(n + ' points, ' + fmt(RelayCore.routeFt(state.points)) + ' ft on the map. Click the water source last. Then select Finish.');
+      return;
+    }
+    if (n === 0) setStatus('Forward lay. Click the water source on the map.');
+    else if (n === 1) setStatus((state.sourceHydrant ? (state.sourceHydrant.code === 'DRY' ? 'Source set on dry hydrant ' : 'Source set at hydrant ') + (state.sourceHydrant.num || '(no number)') + '. ' : 'Source set. ') + 'Now click along the hose path.');
+    else setStatus(n + ' points, ' + fmt(RelayCore.routeFt(state.points)) + ' ft on the map. Click the attack engine position last. Then select Finish.');
+  }
+  function drawRoute() {
+    routeGroup.clearLayers(); vertexGroup.clearLayers();
+    var ll = state.points.map(function (p) { return [p.lat, p.lng]; });
+    if (ll.length > 1) {
+      // the dark line takes the clicks that add a point when the user is not tracing
+      L.polyline(ll, { color: '#111', weight: 8, opacity: 0.85, interactive: !state.drawing, bubblingMouseEvents: false }).on('click', insertPoint).addTo(routeGroup);
+      // a draft shows its last leg, road to address, dashed until the user edits the route
+      var dashLeg = state.draft && !state.draftShort; // a short draft ends on the road, so no leg is dashed
+      L.polyline(dashLeg ? ll.slice(0, -1) : ll, { color: '#ffd21f', weight: 4, interactive: false }).addTo(routeGroup);
+      if (dashLeg) L.polyline(ll.slice(-2), { color: '#ffd21f', weight: 4, dashArray: '8 8', interactive: false }).addTo(routeGroup);
+    }
+    var showH = state.drawing || $('showHandles').checked;
+    if (showH && !state.drawing) state.points.slice(1).forEach(function (q, i) { // a small handle in the middle of each section adds a point
+      var a = state.points[i], mid = { lat: (a.lat + q.lat) / 2, lng: (a.lng + q.lng) / 2 };
+      L.marker([mid.lat, mid.lng], { icon: L.divIcon({ className: '', html: '<div class="mid"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }), title: 'Click to add a point' })
+        .on('click', function () { var b = snap(); state.points.splice(i + 1, 0, mid); state.manual = {}; state.draft = false; drawRoute(); compute(); edited(b, 'Point added.'); }).addTo(vertexGroup);
+    });
+    if (showH) state.points.forEach(function (p, i) {
+      var m = L.marker([p.lat, p.lng], { draggable: true, icon: L.divIcon({ className: '', html: '<div class="vx"></div>', iconSize: [12, 12], iconAnchor: [6, 6] }), title: 'Drag to move this point' });
+      var before;
+      m.on('dragstart', function () { before = snap(); });
+      m.on('dragend', function () {
+        var q = m.getLatLng(); state.points[i] = { lat: q.lat, lng: q.lng };
+        if (i === 0 && !(state.drawing && state.settings.lay === 'reverse')) snapSource();
+        state.manual = {}; state.draft = false; drawRoute(); if (!state.drawing) compute();
+        edited(before, 'Point moved.');
+      });
+      function removePoint() { // a route keeps 2 points
+        if (state.points.length <= 2) return;
+        var b = snap();
+        state.points.splice(i, 1);
+        if (i === 0 && !(state.drawing && state.settings.lay === 'reverse')) snapSource();
+        state.manual = {}; state.draft = false; drawRoute(); if (!state.drawing) compute();
+        edited(b, 'Point removed.');
+      }
+      m.on('contextmenu', function (e) { L.DomEvent.preventDefault(e.originalEvent); removePoint(); });
+      m.on('click', function () { // a click (not a drag) asks first. A tap has no right-click.
+        var d = document.createElement('div'), n = state.points.length;
+        d.appendChild(document.createTextNode(n <= 2 ? 'A route keeps 2 points.' : 'Point ' + (i + 1) + ' of ' + n + ' '));
+        if (n > 2) {
+          var b = document.createElement('button'); b.className = 'btn small'; b.textContent = 'Remove point';
+          b.onclick = function () { map.closePopup(); removePoint(); };
+          d.appendChild(b);
+        }
+        L.popup({ offset: [0, -6] }).setLatLng(m.getLatLng()).setContent(d).openOn(map);
+      });
+      m.addTo(vertexGroup);
+    });
+    $('btnUndo').disabled = !state.drawing || state.points.length === 0;
+    $('btnFinish').disabled = !state.drawing || state.points.length < 2;
+    $('btnClear').disabled = state.points.length === 0;
+    if (!state.points.length) $('clearBox').hidden = true;
+  }
+  function insertPoint(e) {
+    var n = RelayCore.nearestOnPaths(e.latlng, [state.points.map(function (p) { return [p.lng, p.lat]; })]), b = snap();
+    state.points.splice(n.seg + 1, 0, { lat: n.lat, lng: n.lng }); state.manual = {}; state.draft = false; drawRoute(); compute(); edited(b, 'Point added.');
+  }
+  function setDrawing(on) {
+    state.drawing = on; if (on) hideUd();
+    $('map').classList.toggle('drawing', on);
+    $('btnDraw').classList.toggle('on', on);
+    $('btnDraw').textContent = on ? 'Drawing...' : (state.points.length ? 'Add points' : 'Manually draw route');
+    drawRoute(); renderLay(); renderFold();
+  }
+  // Check the required choices in order. A miss opens that section, focuses the control, and shows the message.
+  function need(withLay) {
+    var m = !withLay ? null : !state.sourceType ? ['lay', 'sourceType', 'Select the water source type in step 2.'] :
+      !state.settings.lay ? ['lay', 'layRev', 'Select Reverse lay or Forward lay in step 2.'] :
+      !(state.name || found) ? ['addr', 'geoText', 'Find the address in step 1 first. With no match, type a plan name.'] : null;
+    if (!m) return false;
+    fold.open = m[0]; renderFold(); $(m[1]).focus(); setStatus(m[2], 'err'); return true;
+  }
+  $('btnDraw').onclick = function () { if (state.drawing) return; awaitSrc = false; if (need(true)) return; setDrawing(true); drawStatus(); };
+  $('showHandles').onchange = drawRoute;
+  $('layRev').onclick = function () { setLay('reverse'); };
+  $('layFwd').onclick = function () { setLay('forward'); };
+  $('btnUndo').onclick = function () { if (state.settings.lay === 'reverse') state.points.shift(); else state.points.pop(); if (!state.points.length || state.settings.lay === 'reverse') state.sourceHydrant = null; state.manual = {}; state.draft = false; drawRoute(); drawStatus(); };
+  $('btnFinish').onclick = finish;
+  $('btnClear').onclick = function () { $('clearBox').hidden = false; $('btnClearNo').focus(); };
+  $('btnClearNo').onclick = function () { $('clearBox').hidden = true; $('btnClear').focus(); };
+  $('clearBox').onkeydown = function (e) { if (e.key === 'Escape') $('btnClearNo').click(); };
+  $('btnClearYes').onclick = function () {
+    $('clearBox').hidden = true; hideUd();
+    state.points = []; state.sourceHydrant = null; state.manual = {}; state.draft = false; state.samples = state.elevFt = state.profile = null; state.results = {};
+    state.settings.lay = null; // no default lay: select it for each new route
+    state.sourceType = ''; awaitSrc = false; found = null; if (geoMarker) { map.removeLayer(geoMarker); geoMarker = null; }
+    fold.open = null;
+    useDefaults(false); // and with the defaults
+    setDrawing(false); engineGroup.clearLayers(); render(); setStatus('Route cleared. Select Reverse lay or Forward lay to start again.');
+  };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && state.drawing && state.points.length > 1 && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) finish(); });
+  function finish() { if (state.points.length < 2) return; snapSource(); setDrawing(false); compute(); }
+
+  /* ---------- ground heights ---------- */
+  var elevCache = new Map(), computeToken = 0;
+  function key(p) { return p.lat.toFixed(6) + ',' + p.lng.toFixed(6); }
+  function fetchT(url, opts, ms) {
+    var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, ms);
+    return fetch(url, Object.assign({ signal: ctl.signal }, opts || {})).finally(function () { clearTimeout(t); });
+  }
+  async function samplesReq(chunk) {
+    var body = new URLSearchParams({ geometry: JSON.stringify({ points: chunk.map(function (p) { return [+p.lng.toFixed(7), +p.lat.toFixed(7)]; }), spatialReference: { wkid: 4326 } }),
+      geometryType: 'esriGeometryMultipoint', returnFirstValueOnly: 'true', f: 'json' });
+    var r = await fetchT(USGS_SAMPLES, { method: 'POST', body: body }, 30000);
+    if (!r.ok) throw new Error('USGS answered ' + r.status);
+    var d = await r.json();
+    if (!d.samples || d.samples.length !== chunk.length) throw new Error('USGS returned ' + (d.samples ? d.samples.length : 0) + ' of ' + chunk.length + ' points');
+    var out = new Array(chunk.length);
+    d.samples.forEach(function (s) { var v = parseFloat(s.value); if (!isFinite(v)) throw new Error('no LiDAR value at one point'); out[s.locationId] = v * M2FT; });
+    for (var i = 0; i < out.length; i++) if (out[i] === undefined) throw new Error('USGS skipped a point');
+    return out;
+  }
+  async function epqsReq(chunk) {
+    var out = new Array(chunk.length), next = 0;
+    async function worker() {
+      while (next < chunk.length) {
+        var i = next++, p = chunk[i];
+        var r = await fetchT(EPQS + '?x=' + p.lng.toFixed(7) + '&y=' + p.lat.toFixed(7) + '&wkid=4326&units=Feet&includeDate=false', null, 20000);
+        if (!r.ok) throw new Error('USGS point service answered ' + r.status);
+        var v = parseFloat((await r.json()).value); if (!isFinite(v)) throw new Error('no ground height at one point');
+        out[i] = v;
+      }
+    }
+    await Promise.all([worker(), worker(), worker(), worker(), worker()]);
+    return out;
+  }
+  async function getElevations(pts) {
+    var needPts = [], seen = {};
+    pts.forEach(function (p) { var k = key(p); if (!elevCache.has(k) && !seen[k]) { seen[k] = 1; needPts.push(p); } });
+    for (var i = 0; i < needPts.length; i += 150) {
+      var chunk = needPts.slice(i, i + 150), vals;
+      try { vals = await samplesReq(chunk); } catch (e1) { vals = await epqsReq(chunk); }
+      chunk.forEach(function (p, j) { elevCache.set(key(p), vals[j]); });
+    }
+    return pts.map(function (p) { return elevCache.get(key(p)); });
+  }
+  // msg, cls: the status to show on success, for example the draft route message
+  async function compute(msg, cls) {
+    if (state.points.length < 2) { state.profile = null; render(); return; }
+    var token = ++computeToken;
+    setStatus('Reading ground heights from USGS LiDAR...', 'busy');
+    try {
+      var samples = RelayCore.densify(state.points, 25, 400);
+      var elev = await getElevations(samples);
+      if (token !== computeToken) return;
+      state.samples = samples; state.elevFt = elev;
+      recalc();
+      setStatus(msg || 'Route calculated. Select a flow row to see its engine positions. Drag a relay engine to move it.', cls);
+    } catch (err) {
+      if (token !== computeToken) return;
+      setStatus('The page could not read ground heights. Check the internet connection. Then select Finish or move a point to try again. (' + err.message + ')', 'err');
+    }
+  }
+  function recalc() {
+    if (!state.elevFt || !state.samples) { render(); return; }
+    var s = state.settings;
+    state.profile = RelayCore.buildProfile(state.samples, state.elevFt, s.slack / 100);
+    state.results = {};
+    FLOWS.forEach(function (q) { state.results[q] = RelayCore.solve(state.profile, { gpm: q, hose: s.hose, cap: s.cap, residual: s.residual, maxSeg: s.hosePerEngine }, state.manual[q]); });
+    render();
+  }
+
+  /* ---------- results ---------- */
+  function verdict(r) {
+    if (r.over || !r.placed) return '<span class="pill bad">Over the limit</span>';
+    if (r.relays.length === 0) return '<span class="pill ok">Source engine alone</span>';
+    return '<span class="pill relay">' + r.relays.length + ' relay engine' + (r.relays.length > 1 ? 's' : '') + '</span>';
+  }
+  function engName(i, total) { return i === 0 ? 'Source' : 'Relay ' + i; }
+  function engineRows(r) {
+    function row(cls, mark, name, line, big, label, over) {
+      return '<div class="en"><span class="eng ' + cls + '">' + mark + '</span><div><b>' + name + '</b><small>' + line + '</small></div>' +
+        '<div class="pd"><b' + (label === 'INTAKE' ? ' class="in"' : '') + (over ? ' style="color:var(--red)"' : '') + '>' + big + '</b><span>' + label + '</span></div></div>';
+    }
+    var rows = r.segs.map(function (g, i) {
+      return row(i === 0 ? 'S' : 'R', i === 0 ? 'S' : 'R' + i, engName(i), (i === 0 ? 'at the source' : 'at ' + fmt(g.at) + ' ft') + ' &middot; lays ' + fmt(up100(g.hose)) + ' ft &middot; climb ' + sign(g.climb) + ' ft', g.pdp, 'PDP', g.over);
+    }).join('');
+    var last = r.segs[r.segs.length - 1], total = state.profile.h[state.profile.n - 1];
+    return rows + row('A', 'A', 'Attack', 'at ' + fmt(total) + ' ft', Math.round(last.intake) + ' PSI', 'INTAKE');
+  }
+  // the lays in the order the engines make them
+  function layPlan(r) {
+    var segs = r.segs, n = segs.length, lay = state.settings.lay, out = [], k;
+    function pos(i) { return i === 0 ? 'the water source' : (i === n ? 'the attack engine' : 'the Relay ' + i + ' position'); }
+    function sh(i) { return i === 0 ? 'Water source' : (i === n ? 'Attack' : 'Relay ' + i); } // short names for the sidebar table
+    function cap1(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+    if (lay === 'reverse') for (k = n - 1; k >= 0; k--) out.push({ path: cap1(pos(k + 1)) + ' to ' + pos(k), ft: up100(segs[k].hose), then: 'Pumps as ' + (k === 0 ? 'Source' : 'Relay ' + k), from: sh(k + 1), to: sh(k), next: k === 0 ? 'Source' : 'Relay ' + k, over: segs[k].overHose });
+    else if (lay === 'forward') for (k = 0; k < n; k++) out.push({ path: cap1(pos(k)) + ' to ' + pos(k + 1), ft: up100(segs[k].hose), then: k === n - 1 ? 'Stops at the attack engine' : 'Pumps as Relay ' + (k + 1), from: sh(k), to: sh(k + 1), next: k === n - 1 ? 'Stops at Attack' : 'Relay ' + (k + 1), over: segs[k].overHose });
+    return out;
+  }
+  function layBlock(r) {
+    var lay = state.settings.lay;
+    if (!lay) return '<h3 class="sub">Hose lay order</h3><p class="note">Select Reverse lay or Forward lay to see which engine lays each section.</p>';
+    var h = '<h3 class="sub">Hose lay order: ' + LAY[lay].name.toLowerCase() + ', ' + fmt(state.flow) + ' GPM</h3><table class="wrap lay1"><thead><tr><th>Lay</th><th>From</th><th>To</th><th class="n">Hose</th><th>Then pumps as</th></tr></thead><tbody>';
+    layPlan(r).forEach(function (x, i) { h += '<tr><td>' + (i + 1) + '</td><td>' + x.from + '</td><td>' + x.to + '</td><td class="n" style="white-space:nowrap"><b' + (x.over ? ' style="color:var(--red)"' : '') + '>' + fmt(x.ft) + ' ft</b></td><td>' + x.next + '</td></tr>'; });
+    h += '</tbody></table><p class="note">' + (lay === 'reverse'
+      ? 'Each engine starts at the attack end of its section. It lays hose back to its position and pumps there.'
+      : 'Each engine starts at the source end of its section. One more engine goes to the water source to pump. It lays no supply hose. The attack engine can make the last lay on its way in.') + '</p>';
+    return h;
+  }
+  function warnings(r, st) {
+    var w = [], s = state.settings;
+    if (r.over || !r.placed) w.push(['bad', 'This layout needs more than ' + s.cap + ' PSI. Add a relay engine, lower the flow, or raise the maximum PDP in step 2.']);
+    if (r.overLdh) w.push(['bad', 'Downhill run: hose pressure reaches ' + Math.round(r.peak) + ' PSI at ' + fmt(r.peakAt) + ' ft. This is above the ' + (s.hose === 3 ? RelayCore.hoseMax(3) + ' PSI limit for 3 inch hose' : '200 PSI LDH limit') + '. Gate down or change the layout.']);
+    if (r.overHose) w.push(['bad', 'One hose section is longer than ' + fmt(s.hosePerEngine) + ' ft, the supply hose on one engine. Move the relay engine, or select Reset to automatic.']);
+    if (!r.auto) w.push(['', 'Relay positions for this flow were moved by hand. <button class="btn small" id="btnAuto">Reset to automatic</button>']);
+    if (Math.abs(st.grade) >= 0.10) w.push(['', 'Steepest grade is ' + Math.round(Math.abs(st.grade) * 100) + '% near ' + fmt(st.gradeAt) + ' ft. Check apparatus access, more so in snow and ice.']);
+    if (st.highAbove - Math.max(0, st.net) > 15) w.push(['', 'The route goes over a high point ' + fmt(st.highAbove) + ' ft above the source. The page includes it in each PDP.']);
+    return w.map(function (x) { return '<div class="warn ' + x[0] + '">' + x[1] + '</div>'; }).join('');
+  }
+  function sourceLabel() {
+    return (state.sourceType || 'Not selected') + (state.sourceType === 'Hydrant' && state.sourceHydrant ? ' ' + (state.sourceHydrant.num || '(no number)') : '');
+  }
+  function renderResults() {
+    var el = $('results'), p = state.profile;
+    $('btnCard').disabled = $('btnSave').disabled = !p;
+    if (!p) { el.innerHTML = '<div class="empty">No route yet.</div>'; return; }
+    var st = RelayCore.stats(p), s = state.settings, r = state.results[state.flow], hoseLay = up100(st.hoseFt);
+    var h = '<div class="fx">' +
+      '<div title="' + fmt(st.mapFt) + ' ft on the map, plus ' + s.slack + '% slack"><b>' + fmt(hoseLay) + ' ft</b><span>hose to lay</span></div>' +
+      '<div title="Climb, source to attack: ' + fmt(st.startZ) + ' ft to ' + fmt(st.endZ) + ' ft"><b>' + sign(st.net) + ' ft</b><span>climb</span></div>' +
+      '<div title="Steepest grade over 100 ft, near ' + fmt(st.gradeAt) + ' ft"><b>' + Math.round(Math.abs(st.grade) * 100) + '%</b><span>steepest</span></div>' +
+      '<div title="Supply line lay: ' + (s.lay === 'reverse' ? 'attack engine back to the source' : s.lay === 'forward' ? 'source to the attack engine' : 'select it in step 2') + '"><b>' + (s.lay ? LAY[s.lay].name.replace(' lay', '') : 'Not selected') + '</b><span>lay</span></div></div>';
+    h += '<table id="flowTable"><thead><tr><th>Flow</th><th class="n">FL/100 ft</th><th>Layout</th><th class="n">Top PDP</th></tr></thead><tbody>';
+    FLOWS.forEach(function (q) {
+      var x = state.results[q];
+      h += '<tr data-q="' + q + '" tabindex="0" aria-selected="' + (q === state.flow) + '" class="' + (q === state.flow ? 'sel' : '') + '"><td><b>' + fmt(q) + '</b> GPM</td><td class="n">' + (Math.round(x.fl100 * 10) / 10) + ' PSI</td><td>' + verdict(x) + '</td><td class="n"><b>' + x.maxPdp + '</b></td></tr>';
+    });
+    h += '</tbody></table>';
+    h += '<h3 class="sub">Engines at ' + fmt(state.flow) + ' GPM</h3>' + engineRows(r);
+    h += layBlock(r);
+    h += warnings(r, st);
+    el.innerHTML = h;
+    Array.prototype.forEach.call(el.querySelectorAll('#flowTable tbody tr'), function (tr) { tr.onclick = function () { state.flow = +tr.getAttribute('data-q'); render(); };
+      tr.onkeydown = function (e) { // Enter or Space picks the flow. Then the table is new, so the same row gets the focus back.
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault(); tr.click(); el.querySelector('tr[data-q="' + tr.getAttribute('data-q') + '"]').focus();
+      };
+    });
+    var ba = $('btnAuto'); if (ba) ba.onclick = function () { delete state.manual[state.flow]; recalc(); };
+  }
+  function nearestSample(latlng) {
+    var best = 0, bd = Infinity;
+    for (var i = 0; i < state.samples.length; i++) { var d = RelayCore.distFt(state.samples[i], latlng); if (d < bd) { bd = d; best = i; } }
+    return best;
+  }
+  function engIcon(cls, text) { return L.divIcon({ className: '', html: '<div class="em ' + cls + '">' + text + '</div>', iconSize: [30, 30], iconAnchor: [15, 15] }); }
+  function renderEngines() {
+    engineGroup.clearLayers();
+    var p = state.profile, r = state.results[state.flow];
+    if (!p || !r) return;
+    var n = p.n, relayMarkers = [], relayBefore;
+    // S and A drag like the edit handles, so they work with Show edit handles off
+    function endDrag(m, first) {
+      var before;
+      m.bindTooltip('Drag to move');
+      m.on('dragstart', function () { before = snap(); });
+      m.on('dragend', function () {
+        var q = m.getLatLng(); state.points[first ? 0 : state.points.length - 1] = { lat: q.lat, lng: q.lng };
+        if (first && !(state.drawing && state.settings.lay === 'reverse')) snapSource();
+        state.manual = {}; state.draft = false; drawRoute(); if (!state.drawing) compute();
+        edited(before, 'Point moved.');
+      });
+      return m.addTo(engineGroup);
+    }
+    endDrag(L.marker(state.samples[0], { icon: engIcon('S', 'S'), draggable: true, title: 'Source engine, PDP ' + r.segs[0].pdp, zIndexOffset: 500 }), true);
+    r.relays.forEach(function (idx, k) {
+      var m = L.marker(state.samples[idx], { icon: engIcon('R', 'R' + (k + 1)), draggable: true, title: 'Relay ' + (k + 1) + ', PDP ' + r.segs[k + 1].pdp + '. Drag along the route to move it.', zIndexOffset: 600 });
+      m._idx = idx;
+      m.on('drag', function (e) { var i = nearestSample(e.latlng); m._idx = i; m.setLatLng(state.samples[i]); });
+      m.on('dragstart', function () { relayBefore = snap(); });
+      m.on('dragend', function () {
+        var now = relayMarkers.map(function (x) { return Math.min(n - 2, Math.max(1, x._idx)); }), moved = JSON.stringify(now) !== JSON.stringify(r.relays);
+        state.manual[state.flow] = now; recalc();
+        if (moved) edited(relayBefore, 'Engine moved.');
+      });
+      relayMarkers.push(m); m.addTo(engineGroup);
+    });
+    endDrag(L.marker(state.samples[n - 1], { icon: engIcon('A', 'A'), draggable: true, title: 'Attack engine', zIndexOffset: 500 }), false);
+  }
+
+  /* ---------- profile chart ---------- */
+  function niceStep(span, target) {
+    var raw = span / target, pow = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / pow;
+    return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * pow;
+  }
+  var chart = null;
+  function renderProfile() {
+    var box = $('profile'), p = state.profile, r = state.results[state.flow];
+    if (!p || !r) { box.innerHTML = ''; chart = null; $('profileRead').textContent = 'Ground height and hose pressure along the route'; return; }
+    var W = Math.max(320, box.clientWidth), H = Math.max(120, box.clientHeight), ml = 54, mr = 50, mt = 20, mb = 24;
+    var total = p.h[p.n - 1], zmin = Math.min.apply(null, p.z), zmax = Math.max.apply(null, p.z), zpad = Math.max(4, (zmax - zmin) * 0.12);
+    zmin -= zpad; zmax += zpad;
+    var pmax = Math.ceil(Math.max(state.settings.cap, r.peak, r.maxPdp, 100) / 50) * 50;
+    var X = function (h) { return ml + h / total * (W - ml - mr); }, Y = function (z) { return H - mb - (z - zmin) / (zmax - zmin) * (H - mt - mb); },
+      YP = function (v) { return H - mb - Math.max(0, v) / pmax * (H - mt - mb); };
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Segoe UI,Arial,sans-serif" font-size="10.5">';
+    var zs = niceStep(zmax - zmin, 4), xs = niceStep(total, Math.max(4, Math.floor(W / 110)));
+    for (var z = Math.ceil(zmin / zs) * zs; z <= zmax; z += zs) s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + Y(z) + '" y2="' + Y(z) + '" stroke="#e3e7eb"/><text x="' + (ml - 5) + '" y="' + (Y(z) + 3.5) + '" text-anchor="end" fill="#5d6670">' + fmt(z) + ' ft</text>';
+    for (var x = 0; x <= total + 1; x += xs) s += '<line x1="' + X(x) + '" x2="' + X(x) + '" y1="' + (H - mb) + '" y2="' + (H - mb + 4) + '" stroke="#8a939c"/><text x="' + X(x) + '" y="' + (H - 7) + '" text-anchor="middle" fill="#5d6670">' + fmt(x) + ' ft</text>';
+    for (var v = 0; v <= pmax; v += pmax <= 200 ? 50 : 100) s += '<text x="' + (W - mr + 14) + '" y="' + (YP(v) + 3.5) + '" fill="#b3261e">' + v + '</text>';
+    var g = 'M' + X(0) + ',' + (H - mb);
+    for (var i = 0; i < p.n; i++) g += 'L' + X(p.h[i]).toFixed(1) + ',' + Y(p.z[i]).toFixed(1);
+    s += '<path d="' + g + 'L' + X(total) + ',' + (H - mb) + 'Z" fill="#cfd9c4"/>';
+    var gl = ''; for (i = 0; i < p.n; i++) gl += (i ? 'L' : 'M') + X(p.h[i]).toFixed(1) + ',' + Y(p.z[i]).toFixed(1);
+    s += '<path d="' + gl + '" fill="none" stroke="#3f5a2a" stroke-width="2"/>';
+    s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + YP(state.settings.cap) + '" y2="' + YP(state.settings.cap) + '" stroke="#b3261e" stroke-dasharray="2 4" opacity=".55"/>';
+    var pl = ''; r.line.forEach(function (pt, k) { pl += (k ? 'L' : 'M') + X(pt[0]).toFixed(1) + ',' + YP(pt[1]).toFixed(1); });
+    s += '<path d="' + pl + '" fill="none" stroke="#b3261e" stroke-width="1.8"/>';
+    var marks = r.segs.map(function (sg, k) { return [sg.at, k === 0 ? 'S' : 'R' + k, k === 0 ? '#1f5fa8' : '#c97a00', 'PDP ' + sg.pdp]; });
+    marks.push([total, 'A', '#b3261e', 'in ' + Math.round(r.segs[r.segs.length - 1].intake)]);
+    marks.forEach(function (m, k) {
+      var mx = X(m[0]), anchor = k === marks.length - 1 ? 'end' : 'start', tx = k === marks.length - 1 ? mx - 14 : mx + 14;
+      s += '<line x1="' + mx + '" x2="' + mx + '" y1="' + mt + '" y2="' + (H - mb) + '" stroke="' + m[2] + '" stroke-dasharray="4 3"/><circle cx="' + mx + '" cy="' + (mt - 8) + '" r="9" fill="' + m[2] + '"/>' +
+        '<text x="' + mx + '" y="' + (mt - 4.5) + '" text-anchor="middle" fill="#fff" font-weight="700" font-size="9.5">' + m[1] + '</text><text x="' + tx + '" y="' + (mt - 4.5) + '" text-anchor="' + anchor + '" fill="#1c2126" font-weight="600">' + m[3] + '</text>';
+    });
+    s += '<line id="pcur" x1="0" x2="0" y1="' + mt + '" y2="' + (H - mb) + '" stroke="#111" opacity="0"/>';
+    s += '<text x="' + (W - 4) + '" y="' + (H - 7) + '" text-anchor="end" fill="#b3261e">PSI</text></svg>';
+    box.innerHTML = s;
+    chart = { W: W, ml: ml, mr: mr, total: total };
+    $('profileRead').textContent = fmt(state.flow) + ' GPM. Green: ground height. Red: hose pressure. Dotted: maximum PDP.';
+  }
+  $('profile').addEventListener('mousemove', function (e) {
+    if (!chart || !state.profile) return;
+    var rect = $('profile').getBoundingClientRect(), xv = (e.clientX - rect.left) / rect.width * chart.W;
+    var h = Math.min(chart.total, Math.max(0, (xv - chart.ml) / (chart.W - chart.ml - chart.mr) * chart.total)), p = state.profile, i = 0;
+    while (i < p.n - 1 && p.h[i + 1] < h) i++;
+    if (i < p.n - 1 && h - p.h[i] > p.h[i + 1] - h) i++;
+    var line = state.results[state.flow].line, pr = null, bestD = Infinity;
+    line.forEach(function (pt) { var d = Math.abs(pt[0] - p.h[i]); if (d <= bestD) { bestD = d; pr = pt[1]; } });
+    var cur = document.getElementById('pcur'); if (cur) { var cx = chart.ml + p.h[i] / chart.total * (chart.W - chart.ml - chart.mr); cur.setAttribute('x1', cx); cur.setAttribute('x2', cx); cur.setAttribute('opacity', '.5'); }
+    $('profileRead').textContent = fmt(p.h[i]) + ' ft of hose: ground ' + fmt(p.z[i]) + ' ft (' + sign(p.z[i] - p.z[0]) + ' ft from source), hose pressure ' + Math.round(pr) + ' PSI';
+    if (!hoverMarker) hoverMarker = L.marker(state.samples[i], { icon: L.divIcon({ className: '', html: '<div class="hov"></div>', iconSize: [12, 12], iconAnchor: [6, 6] }), interactive: false, zIndexOffset: 900 }).addTo(map);
+    else hoverMarker.setLatLng(state.samples[i]);
+  });
+  $('profile').addEventListener('mouseleave', function () { if (hoverMarker) { map.removeLayer(hoverMarker); hoverMarker = null; } var cur = document.getElementById('pcur'); if (cur) cur.setAttribute('opacity', '0'); });
+
+  /* ---------- card ---------- */
+  function renderCard() {
+    var p = state.profile; if (!p) { $('cardHead').innerHTML = $('cardBody').innerHTML = ''; return; }
+    var st = RelayCore.stats(p), s = state.settings, today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    $('cardHead').innerHTML = '<div class="t"><div><div class="k">Relay pumping pre-plan</div><h1>' + esc(state.name || 'Unnamed location') + '</h1></div><div class="k" style="text-align:right">Pilot. Verify on site.<br>Made ' + today + '</div></div>' +
+      '<div class="facts4"><div><span>Water source</span><b>' + esc(sourceLabel()) + '</b></div><div><span>Supply line lay</span><b>' + (s.lay ? LAY[s.lay].name : 'Not selected') + '</b></div><div><span>Supply hose to lay</span><b>' + fmt(up100(st.hoseFt)) + ' ft of ' + (s.hose === 3 ? 'dual 3" line' : s.hose + '"') + '</b></div>' +
+      '<div><span>Climb, source to attack</span><b>' + sign(st.net) + ' ft</b></div><div><span>Steepest grade</span><b>' + Math.round(Math.abs(st.grade) * 100) + '%</b></div></div>';
+    var h = '';
+    CARD_FLOWS.forEach(function (q) {
+      var r = state.results[q], n = r.segs.length;
+      h += '<div class="blk"><div class="fl"><b>' + fmt(q) + '</b><span>GPM</span><small>' + (n === 1 ? 'Source engine alone' : (n - 1) + ' relay engine' + (n > 2 ? 's' : '')) + '</small>' + (q === state.flow ? '<small>On the map</small>' : '') + '</div>';
+      if (n - 1 > CARD_MAX_RELAYS) { h += '<div class="np"><b>Not practical as a relay</b><span>This flow needs ' + (n - 1) + ' relay engines. This card shows a maximum of ' + CARD_MAX_RELAYS + '.</span></div></div>'; return; }
+      h += '<div class="g" style="grid-template-columns:repeat(' + (2 * n + 2) + ',1fr)">';
+      r.segs.forEach(function (g, k) {
+        h += '<div class="e" style="grid-column:' + (2 * k + 1) + '/span 2"><i>' + (k === 0 ? 'Source' : 'Relay ' + k) + '</i><b><small>PDP</small>' + g.pdp + '</b><u>' + (k === 0 ? 'at the source' : 'at ' + fmt(g.at) + ' ft') + '</u>' +
+          (g.over ? '<u class="ov">Over limit</u>' : '') + '</div>';
+      });
+      h += '<div class="e a" style="grid-column:' + (2 * n + 1) + '/span 2"><i>Attack</i><b>Intake ' + Math.round(r.segs[n - 1].intake) + ' PSI</b><u>at ' + fmt(p.h[p.n - 1]) + ' ft</u></div>';
+      // Section j runs from engine j to the next engine. Reverse: engine j lays it. Forward: the engine at the right end lays it.
+      r.segs.forEach(function (g, j) {
+        var len = fmt(up100(g.hose)) + ' ft';
+        h += '<div class="s' + (j === n - 1 ? ' last' : '') + '" style="grid-column:' + (2 * j + 2) + '/span 2">' +
+          (s.lay === 'reverse' ? '<span class="hl"></span><span>Lays <b>' + len + '</b></span><span class="ln"></span>' :
+           s.lay === 'forward' ? '<span class="ln"></span><span>Lays <b>' + len + '</b></span><span class="hr"></span>' :
+           '<span class="ln"></span><span><b>' + len + '</b></span><span class="ln"></span>') + '</div>';
+      });
+      h += '</div></div>';
+    });
+    if (s.lay) h += '<p class="key">The arrow shows the way each engine drives as it lays hose. The arrowhead is where that engine stops and pumps.' + (s.lay === 'forward' ? ' The source engine lays no hose.' : '') + '</p>';
+    h += '<div class="notes"><b>Notes:</b> ' + esc(state.notes) + '</div>';
+    h += '<div class="foot">Rules: ' + (s.hose === 3 ? 'dual 3" lines' : s.hose + '" LDH') + ', friction loss from the chauffeur chart coefficients, 0.5 PSI for each foot of climb, maximum PDP ' + s.cap + ' PSI, intake ' + s.residual + ' PSI, hose slack ' + s.slack + '%, one engine lays each section, maximum ' + fmt(s.hosePerEngine) + ' ft. ' +
+      (s.lay === 'reverse' ? 'Reverse lay: each engine starts at the attack end of its section, lays hose back to its position, and pumps there. ' : s.lay === 'forward' ? 'Forward lay: each engine starts at the source end of its section and lays hose to its position. One more engine pumps at the source. ' : '') +
+      'Ground heights: USGS 3DEP LiDAR. Hydrants and dry hydrants: Town of New Canaan GIS (Tighe &amp; Bond), survey 2005. This card does not show the flow the water source can give. Planning aid only. The pump operator sets pressures from the gauges on scene.</div>';
+    $('cardBody').innerHTML = h;
+    [].forEach.call($('cardFlows').children, function (b) { var on = +b.getAttribute('data-q') === state.flow; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    mapTag.getContainer().textContent = 'Map: ' + fmt(state.flow) + ' GPM';
+  }
+  // v0.25: the card map shows the flow from the selector. The tag prints on the map. Back to planner gives the planner flow again.
+  var mapTag = L.control({ position: 'bottomright' });
+  mapTag.onAdd = function () { return L.DomUtil.create('div', 'mtag'); };
+  mapTag.addTo(map);
+  $('cardFlows').onclick = function (e) {
+    var q = +(e.target.getAttribute && e.target.getAttribute('data-q')); if (!q || q === state.flow) return;
+    if (!cardPrevFlow) cardPrevFlow = state.flow;
+    state.flow = q; render(); setTimeout(renderProfile, 60);
+  };
+  function routeBounds() { return L.latLngBounds(state.points.map(function (p) { return [p.lat, p.lng]; })); }
+  function setCard(on) {
+    // The card map shows one flow from CARD_FLOWS. Use 1,250 GPM for the card when the selected flow is not on the card. Dragged relays stay in state.manual.
+    if (on && CARD_FLOWS.indexOf(state.flow) < 0) { cardPrevFlow = state.flow; state.flow = 1250; }
+    if (!on && cardPrevFlow) { state.flow = cardPrevFlow; cardPrevFlow = 0; }
+    document.body.classList.toggle('card', on);
+    if (on) map.removeLayer(vertexGroup); else vertexGroup.addTo(map);
+    render();
+    // Keep the card on one letter page: 10.1 in of content at 96 px per inch. A long table makes the map shorter, down to 1.8 in.
+    $('map').style.height = '';
+    if (on) { var over = $('right').scrollHeight - 57.6 - 960; if (over > 0) $('map').style.height = Math.max(172.8, 302.4 - over) + 'px'; }
+    // The card map fits the route with 20 px of padding (Alex, 2026-11-27).
+    setTimeout(function () { map.invalidateSize(); if (on && state.points.length > 1) map.fitBounds(routeBounds(), { padding: [20, 20], maxZoom: 19 }); renderProfile(); }, 60);
+  }
+  // The browser takes the PDF file name from the page title, so the title changes only while the card prints.
+  function cardFileName() {
+    var d = new Date(), p = function (n) { return ('0' + n).slice(-2); }, nm = (state.name || '').trim(), ad = found && found.label ? found.label.trim() : '';
+    if (nm.toLowerCase() === ad.toLowerCase()) nm = '';
+    var parts = [p(d.getFullYear() % 100) + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()), nm, ad].filter(Boolean);
+    if (parts.length === 1) parts.push('Relay pre-plan');
+    return parts.join('_').replace(/[\\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/ +/g, ' ').trim();
+  }
+  var titleBefore = null;
+  window.addEventListener('afterprint', function () { if (titleBefore !== null) { document.title = titleBefore; titleBefore = null; } });
+  window.addEventListener('beforeprint', function () { if (document.body.classList.contains('card')) {
+      if (titleBefore === null) titleBefore = document.title; document.title = cardFileName(); } }); // no map fit here: new tiles do not load in time for the print, and the map prints blank
+  // Settings view: the planner scroll position is saved and restored. Focus goes to Back, then to the gear.
+  var setScroll = { t: 0, y: 0 };
+  function setSettings(on) {
+    var s = $('side'); if (on === s.classList.contains('set')) return;
+    if (on) { setScroll = { t: s.scrollTop, y: window.scrollY }; s.classList.add('set'); s.scrollTop = 0; window.scrollTo(0, 0); }
+    else { s.classList.remove('set'); s.scrollTop = setScroll.t; window.scrollTo(0, setScroll.y); }
+    $('btnSettings').setAttribute('aria-pressed', String(on));
+    $(on ? 'btnSettingsBack' : 'btnSettings').focus({ preventScroll: true });
+  }
+  $('btnSettings').onclick = function () { setSettings(!$('side').classList.contains('set')); };
+  $('btnSettingsBack').onclick = function () { setSettings(false); };
+  $('setView').onkeydown = function (e) { if (e.key === 'Escape') setSettings(false); };
+  // v0.23: the report form. The helper holds the GitHub key. This page holds no key.
+  var REPORT_URL = 'https://script.google.com/macros/s/AKfycbxzV7zz3nHZ2FsmibJf8qTZLPR4b2EnfNpsU0_Jpn6jVMlk8DMISoEQaNPj4q8WsZj04Q/exec';
+  var repKind = 'problem';
+  function repSet(k) {
+    repKind = k; var idea = k === 'idea';
+    $('repProb').classList.toggle('on', !idea); $('repProb').setAttribute('aria-pressed', String(!idea));
+    $('repIdea').classList.toggle('on', idea); $('repIdea').setAttribute('aria-pressed', String(idea));
+    $('repAsk').textContent = idea ? 'What do you want the page to do?' : 'What happened? What did you expect?';
+  }
+  function repShow(sent) { $('repForm').hidden = sent; $('repOk').hidden = !sent; $('btnRepMore').hidden = !sent; }
+  $('repProb').onclick = function () { repSet('problem'); };
+  $('repIdea').onclick = function () { repSet('idea'); };
+  $('repText').oninput = function () { this.classList.remove('req'); $('repCount').textContent = this.value.length.toLocaleString('en-US') + ' of 1,000'; };
+  $('btnRepMore').onclick = function () {
+    $('repText').value = ''; $('repText').oninput(); $('repBad').hidden = true; $('repAlt').hidden = true;
+    $('btnRepSend').textContent = 'Send report'; repShow(false); $('repText').focus();
+  };
+  $('repForm').onsubmit = function (e) {
+    e.preventDefault();
+    var t = $('repText'), b = $('btnRepSend');
+    if (!t.value.trim()) { t.classList.add('req'); t.focus(); return; }
+    b.disabled = true; b.textContent = 'Sending...'; $('repBad').hidden = true;
+    // text/plain: the browser then sends no preflight request, which the helper cannot answer
+    fetch(REPORT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({
+      kind: repKind, text: t.value, name: $('repName').value, website: $('repWeb').value,
+      version: (/v[0-9.]+/.exec(document.querySelector('.brand p').textContent) || [''])[0], browser: navigator.userAgent }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) throw d;
+        var gh = typeof d.url === 'string' && d.url.indexOf('https://github.com/') === 0;
+        $('repNum').textContent = d.number; $('repSee').hidden = !gh;
+        if (gh) { $('repLink').href = d.url; $('repLink').textContent = 'issue ' + d.number; }
+        repShow(true); $('btnRepMore').focus();
+      })
+      .catch(function (d) {
+        $('repWhy').textContent = (d && d.why === 'limit' ? 'The page has its maximum number of reports for today. Send again tomorrow.' : 'Check the internet connection, then send again.') + ' Your text is still here.';
+        $('repBad').hidden = false; $('repAlt').hidden = false;
+      })
+      .then(function () { b.disabled = false; if (!$('repForm').hidden) b.textContent = $('repBad').hidden ? 'Send report' : 'Send again'; });
+  };
+  $('btnCard').onclick = function () { setSettings(false); setCard(true); };
+  $('btnBack').onclick = function () { setCard(false); };
+  $('btnPrint').onclick = function () { window.print(); };
+
+  /* ---------- save, open, settings ---------- */
+  function planData() {
+    return { app: 'nc-relay-calculator', version: 1, savedAt: new Date().toISOString(), name: state.name, notes: state.notes, sourceType: state.sourceType,
+      sourceHydrant: state.sourceHydrant, points: state.points, flow: state.flow, settings: state.settings, manual: state.manual,
+      addr: found };
+  }
+  function loadPlan(d, quiet) {
+    if (!d || d.app !== 'nc-relay-calculator' || !Array.isArray(d.points)) throw new Error('This file is not a relay plan.');
+    hideUd(); state.name = d.name || ''; state.notes = d.notes || ''; state.sourceType = d.sourceType || ''; state.sourceHydrant = d.sourceHydrant || null;
+    state.points = d.points.filter(function (p) { return p && isFinite(p.lat) && isFinite(p.lng); }).map(function (p) { return { lat: +p.lat, lng: +p.lng }; });
+    state.flow = FLOWS.indexOf(d.flow) >= 0 ? d.flow : 750; state.settings = Object.assign({}, effDefaults(), d.settings || {}); state.manual = d.manual || {}; state.draft = false;
+    state.samples = state.elevFt = state.profile = null; state.results = {}; restoreAddr(d.addr);
+    syncInputs(); setDrawing(false);
+    if (state.points.length > 1) { map.fitBounds(routeBounds(), { padding: [60, 60], maxZoom: 19 }); compute(); } else { render(); if (!quiet) setStatus('Plan opened. It has no route.'); }
+  }
+  $('btnSave').onclick = function () {
+    var blob = new Blob([JSON.stringify(planData(), null, 1)], { type: 'application/json' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'Relay Pre-Plan - ' + (state.name || 'unnamed').replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  };
+  $('btnOpen').onclick = function () { $('fileOpen').click(); };
+  $('fileOpen').onchange = function () {
+    var f = this.files[0]; if (!f) return; var rd = new FileReader();
+    rd.onload = function () { try { loadPlan(JSON.parse(rd.result)); } catch (e) { setStatus('The page could not open that file. ' + e.message, 'err'); } };
+    rd.readAsText(f); this.value = '';
+  };
+  function syncInputs(keepMap) {
+    var s = state.settings;
+    $('planName').value = state.name; $('planNotes').value = state.notes; $('sourceType').value = state.sourceType;
+    applyDistrict(!keepMap); $('setHose').value = s.hose; $('dualHint').hidden = s.hose !== 3; $('setCap').value = s.cap; $('setRes').value = s.residual; $('setSlack').value = s.slack; $('setHosePer').value = s.hosePerEngine;
+  }
+  // set the 5 default settings from the effective defaults; the map stays when the district is the same
+  function useDefaults(keepMap) {
+    var d = effDefaults();
+    DKEYS.forEach(function (k) { state.settings[k] = d[k]; });
+    syncInputs(keepMap);
+  }
+  function showDefaults(prefix) {
+    $('defaultsStatus').textContent = (prefix || '') + 'Defaults in use: ' + (has(browserDefaults()) ? 'yours' : has(fileDefaults) ? 'this file' : 'built-in') + ' (' + summary(effDefaults()) + ').';
+  }
+  $('btnSaveDefaults').onclick = function () {
+    try { localStorage.setItem(DKEY, JSON.stringify(current())); } catch (e) { $('defaultsStatus').textContent = 'This browser did not allow the save.'; return; }
+    showDefaults('Saved in this browser. ');
+  };
+  $('btnResetDefaults').onclick = function () {
+    try { localStorage.removeItem(DKEY); } catch (e) { /* storage is optional */ }
+    useDefaults(true); state.manual = {}; recalc(); showDefaults();
+  };
+  $('btnCopyDefaults').onclick = function () {
+    var d = current(), name = 'Relay Pumping Pre-plan (my defaults).html', a = document.createElement('a');
+    // function form of replace: the JSON is never read as a replacement pattern
+    var html = PRISTINE.replace(/(id="user-defaults">)[\s\S]*?(<\/script>)/, function (m, x, y) { return x + JSON.stringify(d).replace(/</g, '\\u003c') + y; });
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    $('defaultsStatus').textContent = 'Saved "' + name + '". Look in your Downloads folder. That copy starts with: ' + summary(d) + '.';
+  };
+  if (has(fileDefaults)) $('btnResetDefaults').textContent = 'Reset to the file defaults';
+  function bind(id, fn) { $(id).addEventListener('change', fn); }
+  var autoName = '';
+  $('planName').addEventListener('input', function () { state.name = this.value; renderFold(); });
+  $('planNotes').addEventListener('input', function () { state.notes = this.value; });
+  bind('sourceType', function () { state.sourceType = this.value; awaitSrc = false; renderFold(); });
+  bind('setHose', function () { state.settings.hose = +this.value; $('dualHint').hidden = state.settings.hose !== 3; state.manual = {}; recalc(); });
+  bind('setCap', function () { state.settings.cap = +this.value; state.manual = {}; recalc(); });
+  bind('setRes', function () { state.settings.residual = +this.value; state.manual = {}; recalc(); });
+  bind('setSlack', function () { state.settings.slack = +this.value; state.manual = {}; recalc(); });
+  bind('setHosePer', function () { var v = +this.value; state.settings.hosePerEngine = v >= 100 ? v : effDefaults().hosePerEngine; state.manual = {}; recalc(); });
+
+  /* ---------- address search ---------- */
+  var geoToken = 0;
+  // The town data writes street types short: ST, RD, LA, DR. Normalise what the user types to that form.
+  var SUFFIX = { STREET: 'ST', ROAD: 'RD', LANE: 'LA', LN: 'LA', DRIVE: 'DR', AVENUE: 'AVE', COURT: 'CT', PLACE: 'PL', CIR: 'CIRCLE', HWY: 'HIGHWAY', AV: 'AVE', TER: 'TERRACE', TERR: 'TERRACE', RDG: 'RIDGE' };
+  function normAddr(t) {
+    t = t.toUpperCase().replace(/[%_]/g, '').replace(/\s+/g, ' ').trim().replace(/,\s*NEW CANAAN\b.*$|\s+NEW CANAAN(,?\s+CT)?(\s+\d{5})?$/, '').replace(/,\s*CT\b.*$/, '').replace(/\s+\d{5}(-\d{4})?$/, '').trim();
+    return t.replace(/\b(\w+)$/, function (m, w) { return SUFFIX[w] || w; });
+  }
+  function titleCase(s) { return s.toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }); }
+  // v0.26 road join (Alex, 2026-11-28). In the town road data many side roads stop short of the road they meet, or end on it
+  // with no shared point, so the auto draw cannot cross. A road line end that no other line uses (the start of a closed
+  // cul-de-sac loop counts) joins the nearest other road line within JOIN_FT. Never a parkway: the Merritt Parkway has two
+  // lines with a median. Only an end inside the search box: outside it, the road it meets can be missing from the data.
+  // Tested on all 44 breaks and 6 cut-off hydrants, and on 2,938 simulated search boxes (new-canaan/proto/).
+  var JOIN_FT = 50;
+  function joinBreaks(roads, maxFt, box) {
+    var K = 364000, key = function (p) { return p[0].toFixed(5) + ',' + p[1].toFixed(5); }, uses = {}, joins = [];
+    var noJoin = function (name) { return /PARKWAY/i.test(name || ''); };
+    roads.forEach(function (r, i) { r.path.forEach(function (v) { var k = key(v); (uses[k] = uses[k] || {})[i] = 1; }); }); // the lines that use each point
+    var ends = [], seen = {};
+    roads.forEach(function (r, i) { if (!noJoin(r.name)) [r.path[0], r.path[r.path.length - 1]].forEach(function (e) { if (Object.keys(uses[key(e)]).length === 1 && (!box || (e[0] > box[0] && e[1] > box[1] && e[0] < box[2] && e[1] < box[3]))) !seen[key(e)] && (seen[key(e)] = 1) && ends.push({ e: e, i: i }); }); }); // no other line uses the end (a closed loop counts as one line, and its end joins once)
+    ends.forEach(function (o) {
+      var e = o.e, cx = Math.cos(e[1] * Math.PI / 180), best = null;
+      roads.forEach(function (r, ri) {
+        if (ri === o.i || noJoin(r.name)) return;
+        for (var j = 1; j < r.path.length; j++) {
+          var a = r.path[j - 1], b = r.path[j], ax = (a[0] - e[0]) * K * cx, ay = (a[1] - e[1]) * K, bx = (b[0] - e[0]) * K * cx, by = (b[1] - e[1]) * K;
+          if (Math.min(ax, bx) > maxFt || Math.max(ax, bx) < -maxFt || Math.min(ay, by) > maxFt || Math.max(ay, by) < -maxFt) continue; // quick reject
+          var dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+          var d = Math.hypot(ax + t * dx, ay + t * dy);
+          if (!best || d < best.d) best = { d: d, ri: ri, j: j, q: [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])] };
+        }
+      });
+      if (!best || best.d > maxFt) return;
+      roads[best.ri].path.splice(best.j, 0, best.q); // the join point becomes a shared vertex
+      roads.push({ name: roads[best.ri].name, path: [e, best.q] });
+      joins.push({ ft: best.d, at: e, to: best.q, from: roads[o.i].name, onto: roads[best.ri].name });
+    });
+    return joins;
+  }
+  async function roadsIn(box) {
+    var feats = [];
+    for (var page = 0; page < 10; page++) {
+      var r = await fetchT(TOWN + '/NewCanaanDynamic/MapServer/29/query?' + new URLSearchParams({ geometry: box.join(','), geometryType: 'esriGeometryEnvelope',
+        inSR: 4326, outSR: 4326, spatialRel: 'esriSpatialRelIntersects', outFields: 'NameFull', returnGeometry: true, resultOffset: feats.length, f: 'json' }), null, 15000);
+      var d = await r.json();
+      if (!r.ok || !d.features) throw new Error('the road query failed');
+      feats = feats.concat(d.features);
+      if (!d.exceededTransferLimit || !d.features.length) break;
+    }
+    var roads = [];
+    feats.forEach(function (f) {
+      var a = f.attributes || {}, name = a.NameFull == null ? '' : String(a.NameFull).trim();
+      ((f.geometry && f.geometry.paths) || []).forEach(function (p) { roads.push({ name: name, path: p }); });
+    });
+    return roads;
+  }
+  // Driveway and parking lot outlines in a box. This server ignores resultOffset, so the pages go by OBJECTID.
+  async function drivewaysIn(box) {
+    var feats = [], last = -1;
+    for (var page = 0; page < 10; page++) {
+      var r = await fetchT(TOWN + '/NewCanaanBasemapPlanimetric/MapServer/18/query?' + new URLSearchParams({ where: "(SURFUSE LIKE 'Driveway%' OR SURFUSE LIKE 'Parking%') AND OBJECTID > " + last,
+        geometry: box.join(','), geometryType: 'esriGeometryEnvelope', inSR: 4326, outSR: 4326, spatialRel: 'esriSpatialRelIntersects', outFields: 'OBJECTID', returnGeometry: true, geometryPrecision: 6, orderByFields: 'OBJECTID', f: 'json' }), null, 8000);
+      var d = await r.json();
+      if (!r.ok || !d.features) throw new Error('the driveway query failed');
+      feats = feats.concat(d.features);
+      if (!d.exceededTransferLimit || !d.features.length) break;
+      last = Math.max.apply(null, d.features.map(function (f) { return f.attributes.OBJECTID; }));
+    }
+    return feats;
+  }
+  // The largest building on the parcel gives the address point: the mean of its outline. Null when there is none.
+  async function buildingPoint(rings) {
+    var r = await fetchT(TOWN + '/NewCanaanBasemapPlanimetric/MapServer/17/query', { method: 'POST', body: new URLSearchParams({ geometry: JSON.stringify({ rings: rings, spatialReference: { wkid: 4326 } }),
+      geometryType: 'esriGeometryPolygon', inSR: 4326, outSR: 4326, spatialRel: 'esriSpatialRelIntersects', outFields: 'OBJECTID', returnGeometry: true, f: 'json' }) }, 8000);
+    var d = await r.json(), best = null;
+    ((r.ok && d.features) || []).forEach(function (f) {
+      var ring = ((f.geometry || {}).rings || [])[0];
+      if (!ring || ring.length < 4) return;
+      var v = ring.slice(0, -1), x = 0, y = 0, a = 0;
+      v.forEach(function (p, i) { var o = v[(i + 1) % v.length]; x += p[0]; y += p[1]; a += p[0] * o[1] - o[0] * p[1]; });
+      x /= v.length; y /= v.length; a = Math.abs(a);
+      if (RelayCore.pointInPolygon(x, y, { type: 'Polygon', coordinates: rings }) && (!best || a > best.a)) best = { a: a, x: x, y: y };
+    });
+    return best;
+  }
+  // draft a hose route along the roads; src is the clicked water source, or null for the nearest hydrant. Any failure leaves the route empty.
+  async function roadDraft(addr, token, src) {
+    var label = addr.label, res = null, why = 'fail', o, line = null, tried = false; // fail: the road request did not answer
+    setStatus('Looking for a road route...', 'busy');
+    try {
+      for (var mi = 1; mi <= 2 && !res; mi++) { // half a mile first, then one mile
+        var dLat = mi * 2640 / 364000, dLng = dLat / Math.cos(addr.lat * Math.PI / 180);
+        var box = [addr.lng - dLng, addr.lat - dLat, addr.lng + dLng, addr.lat + dLat], roads = await roadsIn(box);
+        if (token !== geoToken) return;
+        joinBreaks(roads, JOIN_FT, box);
+        if (!tried) { // the driveway line is tried once. Any failure leaves the straight line to the address.
+          tried = true;
+          var paths = roads.map(function (r) { return r.path; }), A = RelayCore.nearestOnPaths(addr, paths);
+          if (A && A.ft >= RelayCore.SHORT_DRIVE_FT && A.ft <= RelayCore.DRIVE_MAX_FT) {
+            try {
+              var m = (A.ft + 300) / 364000, feats = await drivewaysIn([addr.lng - m / Math.cos(addr.lat * Math.PI / 180), addr.lat - m, addr.lng + m / Math.cos(addr.lat * Math.PI / 180), addr.lat + m]);
+              if (token !== geoToken) return;
+              line = RelayCore.drivewayLine(addr, paths, feats);
+            } catch (err) { line = null; }
+          }
+        }
+        o = { box: box, maxFt: line ? RelayCore.MAX_DRAFT_FT - line.ft : null }; res = RelayCore.draftRoute(line ? line.entry : addr, src ? [[src.lng, src.lat, '', '']] : hydrants.filter(function (k) { return k[3] !== 'DRY'; }), roads, o); why = o.why; // the hydrant auto draw never uses a dry hydrant
+      }
+    } catch (err) { res = null; why = 'fail'; }
+    if (token !== geoToken || state.drawing || state.points.length) return;
+    var ft = fmt(Math.round(((o && o.roadFt || 0) + (line ? line.ft : 0)) / 100) * 100), byRoad = line ? 'by road and driveway' : 'by road';
+    if (why === 'far') { setStatus(src ? 'No auto route: the water source is about ' + ft + ' ft away ' + byRoad + '. That is more than 1 mile. Draw the route manually.' :
+      'No auto route: the nearest hydrant ' + byRoad + ' is ' + (o.hydrant[2] || '(no number)') + ', about ' + ft + ' ft away. That is more than 1 mile. Select a different water source type, or draw the route manually.'); return; }
+    if (!res) { setStatus('Found: ' + label + '. No auto route: ' + { fail: 'the road data did not answer', road: 'no road is near this address', hydrant: src ? 'no road joins the water source to this address in 1 mile' : 'the hydrant data has no hydrant in 1 mile by road' }[why] + '. Draw the route manually.'); return; }
+    var h = res.hydrant;
+    var pts = res.points;
+    if (line) { var last = pts[pts.length - 1]; pts = pts.concat(RelayCore.distFt(last, line.entry) > 3 ? line.points : line.points.slice(1)); } // the entry point is on the road: do not repeat it
+    state.points = pts; state.sourceHydrant = src ? (src.h ? { num: src.h[2], code: 'DRY' } : null) : { num: h[2], code: h[3] }; hideUd(); state.manual = {}; state.draft = true; state.draftShort = line ? false : res.shortDrive;
+    drawRoute(); map.fitBounds(routeBounds(), { padding: [60, 60], maxZoom: 19 });
+    compute((src && src.h ? 'Source set on dry hydrant ' + (src.h[2] || '(no number)') + '. ' : '') + 'Auto route: ' + (src ? state.sourceType.toLowerCase() : 'hydrant ' + (h[2] || '(no number)')) + ' to ' + label + '. It follows ' + (res.streets.length ? res.streets.slice(0, 2).map(titleCase).join(' and ') : 'an unnamed road') +
+      (line ? ', then the driveway (' + fmt(line.ft) + ' ft). Drag a point to change the line. Click the line to add a point.' : res.shortDrive ? '. The driveway is shorter than 100 ft, so the auto route stops on the road. Drag S or A to move them.' : '. Drag a point to match the driveway. Click the line to add a point.'), 'ok');
+  }
+  // the draft button: check the choices in order, then draft
+  $('btnDraft').onclick = function () {
+    if (need(true)) return;
+    var bad = !found ? 'Find the address first.' : state.points.length ? 'Clear the route first. The auto route needs an empty route.' : '';
+    if (bad) { setStatus(bad, 'err'); return; }
+    if (state.drawing) setDrawing(false);
+    if (state.sourceType !== 'Hydrant') { awaitSrc = true; setStatus('Click the water source on the map.'); return; }
+    awaitSrc = false; roadDraft(found, ++geoToken, null);
+  };
+  function showPin(lat, lng) {
+    if (geoMarker) map.removeLayer(geoMarker);
+    geoMarker = L.marker([lat, lng], { interactive: false, icon: L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [24, 24], iconAnchor: [12, 29] }) }).addTo(map);
+  }
+  // Restore the found address from a saved plan. An old plan has no address.
+  function restoreAddr(a) {
+    if (geoMarker) { map.removeLayer(geoMarker); geoMarker = null; }
+    found = a && isFinite(a.lat) && isFinite(a.lng) && typeof a.label === 'string' ? { lat: +a.lat, lng: +a.lng, label: a.label } : null;
+    if (found) showPin(found.lat, found.lng);
+  }
+  $('geoForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (need(false)) return;
+    var text = $('geoText').value.trim(); if (!text) return;
+    var token = ++geoToken;
+    setStatus('Looking for the address...', 'busy');
+    try {
+      var d = await (await fetchT(TOWN + '/NewCanaanDynamic/MapServer/0/query?' + new URLSearchParams({ where: "UPPER(ParcelPolygon.StreetAddr) LIKE '" + normAddr(text).replace(/'/g, "''") + "%'",
+        outFields: 'ParcelPolygon.StreetAddr', returnGeometry: true, outSR: 4326, f: 'json' }), null, 20000)).json(), c = null, nm = normAddr(text); // no owner fields are read
+      (d.features || []).forEach(function (f) { var a = f.attributes['ParcelPolygon.StreetAddr'] || ''; if (!c || a === nm || (c.a !== nm && a.length < c.a.length)) c = { a: a, f: f }; });
+      if (!c || !((c.f.geometry || {}).rings || [])[0]) { setStatus('No match for that address. Check the spelling, or move the map by hand.', 'err'); return; }
+      var ring = c.f.geometry.rings[0].slice(0, -1), lng = 0, lat = 0; // the point is the mean of the outer ring (the last vertex repeats the first)
+      ring.forEach(function (v) { lng += v[0]; lat += v[1]; }); lng /= ring.length; lat /= ring.length;
+      try { var bp = await buildingPoint(c.f.geometry.rings); if (bp) { lng = bp.x; lat = bp.y; } } catch (err) { } // no building data: keep the parcel point
+      if (token !== geoToken) return;
+      c = { location: { x: lng, y: lat }, address: titleCase(c.a) + ', New Canaan' };
+      showPin(c.location.y, c.location.x);
+      map.setView([c.location.y, c.location.x], 18);
+      var label = c.address;
+      // A new search replaces a plan name that an earlier search set. It keeps a name that the user typed.
+      if (!state.name || state.name === autoName) { state.name = autoName = label; $('planName').value = state.name; }
+      found = { lat: c.location.y, lng: c.location.x, label: label }; awaitSrc = false;
+      renderFold(); setStatus('Found: ' + label + '. Check step 2. Then select Auto draw route, or Manually draw route.');
+    } catch (err) { setStatus('The address search did not answer. Move the map by hand. (' + err.message + ')', 'err'); }
+  });
+
+  function render() { if (!udBox.hidden && udSeen !== state.flow + JSON.stringify(state.settings)) hideUd(); renderResults(); renderFold(); renderEngines(); renderProfile(); if (document.body.classList.contains('card')) renderCard(); $('btnDraw').textContent = state.drawing ? 'Drawing...' : (state.points.length ? 'Add points' : 'Manually draw route'); renderLay(); }
+  // Setup lines. open is the one open section, or null. Required: address, source type, lay.
+  var fold = { had: false, open: null };
+  var HOSE_TXT = { 5: '5 inch', 4: '4 inch', 3: 'Dual 3 inch' };
+  function renderFold() {
+    var has = !!state.profile, s = state.settings, hy = state.sourceHydrant, noS = !state.sourceType, noL = !s.lay, route = state.points.length > 1;
+    var txt = { addr: state.name || (found && found.label) || 'Enter address',
+      lay: noS || noL ? 'Select ' + (noS && noL ? 'source type and lay' : noS ? 'source type' : 'lay') :
+        state.sourceType + ' \u00b7 ' + LAY[s.lay].name.replace(' lay', '') + ' \u00b7 ' + HOSE_TXT[s.hose] + ' \u00b7 ' + s.cap + ' PSI',
+      route: !route ? 'Make a route' : state.draft ? 'Auto route from ' + (hy ? (hy.code === 'DRY' ? 'dry hydrant ' : 'hydrant ') + (hy.num || '(no number)') : (state.sourceType || 'the source').toLowerCase()) : 'Drawn manually, ' + state.points.length + ' points' };
+    var done = { addr: !!(state.name || found), lay: !(noS || noL), route: route }; // all three steps are required
+    var req = { addr: !done.addr, lay: noS || noL, route: !route }, verb = { addr: 'Change', lay: 'Change', route: 'Edit' }, reqVerb = { addr: 'Enter', lay: 'Select', route: 'Make' };
+    if (has && !fold.had) {
+      fold.open = null;
+      if (window.matchMedia('(max-width:900px)').matches) $('results').parentNode.scrollIntoView(); // phone: show the result
+      else $('side').scrollTop = 0; // desktop: show the title
+    }
+    fold.had = has;
+    var cur = state.drawing ? 'route' : fold.open; // tracing keeps section 3 open
+    Array.prototype.forEach.call(document.querySelectorAll('#side .sec[data-k]'), function (sec) {
+      var k = sec.getAttribute('data-k'), open = cur === k;
+      sec.querySelector('.bd').classList.toggle('op', open);
+      var b = sec.firstElementChild;
+      b.classList.toggle('req', req[k]); b.classList.toggle('ok', done[k]); // ok: step done
+      b.children[1].textContent = txt[k]; b.children[2].textContent = open ? 'Close' : req[k] ? reqVerb[k] : verb[k]; b.setAttribute('aria-expanded', String(open));
+      b.onclick = function () { fold.open = open ? null : k; renderFold(); };
+    });
+    $('geoText').classList.toggle('req', req.addr);
+    $('btnDraft').textContent = 'Auto draw route to ' + (!state.sourceType || state.sourceType === 'Hydrant' ? 'closest hydrant' : 'water source'); $('sourceType').classList.toggle('req', noS); $('layRev').parentNode.classList.toggle('req', noL);
+  }
+  var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(renderProfile, 150); });
+
+  syncInputs(); drawRoute(); render();
+  // v0.24: the page always starts empty. This line removes the work that an older version saved in this browser.
+  try { localStorage.removeItem(STORE); } catch (e) { /* storage is optional */ }
+  showDefaults();
+  window.__relay = { state: state, map: map, cardFileName: cardFileName, found: function () { return found; }, joinBreaks: joinBreaks };
+})();
+</script>
+</body>
+</html>

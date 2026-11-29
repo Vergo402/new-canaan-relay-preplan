@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Town tile prototype</title>
+<link rel="stylesheet" href="../../node_modules/leaflet/dist/leaflet.css">
+<style>html,body,#map{height:100%;margin:0}.tt{position:absolute;left:0;top:0}.tt img{position:absolute;max-width:none}</style></head><body><div id="map"></div>
+<script src="../../node_modules/leaflet/dist/leaflet.js"></script>
+<script>
+// Prototype only. Query: ?layer=tile|export&svc=NewCanaanBasemapPlanimetric|NewCanaanOrtho&lat=&lng=&z=&roads=1
+var q = new URLSearchParams(location.search), TOWN = 'https://hostingdata3.tighebond.com/arcgis/rest/services/NewCanaanCT/', svc = q.get('svc') || 'NewCanaanBasemapPlanimetric';
+// The town tiles use their own grid: this origin, 256 px tiles, and these sizes of one pixel in metres (from the service description).
+var OX = -20037700, OY = 30241100, PX = 256;
+var LODS = { NewCanaanBasemapPlanimetric: [25.400050800101603, 19.050038100076204, 12.700025400050801, 6.3500127000254007, 3.1750063500127004, 1.5875031750063502, 0.63500127000254, 0.31750063500127, 0.158750317500635, 0.0793751587503175, 0.0635001270002540],
+  NewCanaanOrtho: [25.400050800101603, 12.700025400050801, 6.3500127000254007, 3.1750063500127004, 1.5875031750063502, 1.2700025400050801, 0.95250190500381, 0.63500127000254, 0.31750063500127, 0.158750317500635, 0.0793751587503175] };
+var TownTiles = L.Layer.extend({
+  initialize: function (url, lods) { this._url = url; this._lods = lods; this._img = {}; },
+  onAdd: function (map) { this._el = L.DomUtil.create('div', 'tt', map.getPane('tilePane')); map.on('moveend zoomend viewreset', this._draw, this); map.on('zoomstart', this._hide, this); this._draw(); },
+  onRemove: function (map) { map.off('moveend zoomend viewreset', this._draw, this); map.off('zoomstart', this._hide, this); L.DomUtil.remove(this._el); this._img = {}; },
+  _hide: function () { this._el.style.visibility = 'hidden'; },
+  _draw: function () {
+    var map = this._map, crs = map.options.crs, r = 156543.03392804097 / Math.pow(2, map.getZoom()), lv = this._lods.length - 1;
+    for (var i = 0; i < this._lods.length; i++) if (this._lods[i] <= r * 1.35) { lv = i; break; } // the coarsest level that is not stretched more than 1.35 times
+    var s = PX * this._lods[lv], b = map.getPixelBounds(), nw = crs.project(map.unproject(b.min)), se = crs.project(map.unproject(b.max));
+    var c0 = Math.floor((nw.x - OX) / s) - 1, c1 = Math.floor((se.x - OX) / s) + 1, r0 = Math.floor((OY - nw.y) / s) - 1, r1 = Math.floor((OY - se.y) / s) + 1, keep = {}, self = this;
+    var at = function (col, row) { return map.latLngToLayerPoint(crs.unproject(L.point(OX + col * s, OY - row * s))).round(); };
+    window.__t0 = performance.now(); window.__pending = 0; window.__n = 0; window.__level = lv;
+    for (var row = r0; row <= r1; row++) for (var col = c0; col <= c1; col++) {
+      var k = lv + '/' + row + '/' + col, a = at(col, row), z = at(col + 1, row + 1), im = this._img[k];
+      if (!im) { im = this._img[k] = document.createElement('img'); im.alt = ''; window.__pending++; window.__n++;
+        im.onload = im.onerror = function () { if (--window.__pending === 0) window.__loadMs = performance.now() - window.__t0; }; im.src = this._url + '/tile/' + k; this._el.appendChild(im); }
+      im.style.left = a.x + 'px'; im.style.top = a.y + 'px'; im.style.width = (z.x - a.x) + 'px'; im.style.height = (z.y - a.y) + 'px'; keep[k] = 1;
+    }
+    Object.keys(this._img).forEach(function (k) { if (!keep[k]) { L.DomUtil.remove(self._img[k]); delete self._img[k]; } });
+    if (!window.__pending) window.__loadMs = 0;
+    this._el.style.visibility = '';
+  }
+});
+var ExportLayer = L.TileLayer.extend({ getTileUrl: function (c) { var ts = this.getTileSize(), nw = L.point(c.x * ts.x, c.y * ts.y), se = nw.add(ts), crs = this._map.options.crs;
+  var a = crs.project(this._map.unproject(nw, c.z)), b = crs.project(this._map.unproject(se, c.z));
+  return this._url + '?bbox=' + [a.x, b.y, b.x, a.y].join(',') + '&bboxSR=3857&imageSR=3857&size=' + ts.x + ',' + ts.y + '&format=jpg&transparent=false&f=image'; } });
+var map = L.map('map', { zoomSnap: 1, fadeAnimation: false }).setView([+(q.get('lat') || 41.147), +(q.get('lng') || -73.495)], +(q.get('z') || 18));
+window.__map = map; window.__t0 = performance.now();
+if (q.get('layer') === 'export') { var ex = new ExportLayer(TOWN + svc + '/MapServer/export', { tileSize: 512, maxZoom: 21 }); ex.on('load', function () { window.__loadMs = performance.now() - window.__t0; }); ex.on('loading', function () { window.__t0 = performance.now(); window.__loadMs = undefined; }); ex.addTo(map); }
+else new TownTiles(TOWN + svc + '/MapServer', LODS[svc]).addTo(map);
+if (q.get('roads')) fetch(TOWN + 'NewCanaanDynamic/MapServer/29/query?' + new URLSearchParams({ geometry: map.getBounds().toBBoxString(), geometryType: 'esriGeometryEnvelope', inSR: 4326, outSR: 4326, spatialRel: 'esriSpatialRelIntersects', outFields: 'NameFull', returnGeometry: true, f: 'json' }))
+  .then(function (r) { return r.json(); }).then(function (d) { d.features.forEach(function (f) { f.geometry.paths.forEach(function (p) { L.polyline(p.map(function (v) { return [v[1], v[0]]; }), { color: '#e03131', weight: 2 }).addTo(map); }); }); window.__roads = d.features.length; });
+L.control.scale({ metric: false }).addTo(map);
+</script></body></html>

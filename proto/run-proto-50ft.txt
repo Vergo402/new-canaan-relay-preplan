@@ -1,0 +1,41 @@
+SIWANOY LANE 7 SIWANOY LA | before: ok 542 ft from 0205 | after: ok 81 ft from 504 via SIWANOY LANE, PARADE HILL ROAD | joins in box: 7 skipped: 0
+SOUTH BALD HILL ROAD 89 SOUTH BALD HILL RD | before: hydrant | after: hydrant | joins in box: 8 skipped: 0
+BIRCHWOOD AVENUE 1 BIRCHWOOD AVE | before: ok 243 ft from 501 | after: ok 243 ft from 501 via BIRCHWOOD AVENUE | joins in box: 16 skipped: 0
+CECIL PLACE 1 CECIL PL | before: hydrant | after: ok 537 ft from 0109 via CECIL PLACE, OLD NORWALK ROAD, OLD KINGS HIGHWAY | joins in box: 16 skipped: 0
+ECHO HILL ROAD 1 ECHO HILL RD | before: hydrant | after: ok 4035 ft from 0001 via SILVERMINE ROAD, ECHO HILL ROAD | joins in box: 1 skipped: 0
+HUSTED LANE 8 HUSTED LA | before: hydrant | after: ok 296 ft from 0174 via HUSTED LANE, HERITAGE HILL ROAD | joins in box: 3 skipped: 0
+VALLEY LANE 2 VALLEY LA | before: hydrant | after: hydrant | joins in box: 14 skipped: 0
+PARKER'S GLEN 26 PARKERS GLEN | before: hydrant | after: far | joins in box: 18 skipped: 0
+PARTING BROOK ROAD 4 PARTING BROOK RD | before: hydrant | after: hydrant | joins in box: 11 skipped: 0
+GLEN DRIVE 2 GLEN DR | before: ok 1413 ft from 0206 | after: ok 334 ft from 0209 via GARIBALDI LANE, GLEN DRIVE, SMITH RIDGE | joins in box: 10 skipped: 0
+ST GEORGE LANE 19 ST GEORGE LA | before: hydrant | after: hydrant | joins in box: 23 skipped: 0
+DOGWOOD LANE 98 DOGWOOD LA | before: hydrant | after: ok 1604 ft from 0044 via DOGWOOD LANE, WAHACKME ROAD | joins in box: 11 skipped: 0
+NUBEL LANE 76 NUBEL LA | before: hydrant | after: ok 2567 ft from 0109 via MARVIN RIDGE ROAD, NUBEL LANE, OLD KINGS HIGHWAY | joins in box: 9 skipped: 0
+TWIN POND LANE 82 TWIN POND LA | before: hydrant | after: ok 4217 ft from 0209 via SMITH RIDGE, TWIN POND LANE, GARIBALDI LANE | joins in box: 22 skipped: 0
+WEST HILLS ROAD 22 WEST HILLS RD | before: ok 3799 ft from 0200 | after: ok 3799 ft from 0200 via WEST ROAD, WEST HILLS ROAD | joins in box: 3 skipped: 0
+HUNTER'S CREEK LANE 22 HUNTERS CREEK LA | before: hydrant | after: hydrant | joins in box: 17 skipped: 0
+SHADY LANE 25 SHADY LA | before: hydrant | after: ok 980 ft from 0109 via OLD NORWALK ROAD, SHADY LANE, OLD KINGS HIGHWAY | joins in box: 12 skipped: 0
+WINFIELD LANE 110 WINFIELD LA | before: hydrant | after: ok 1894 ft from 0037 via WINFIELD LANE, PONUS RIDGE | joins in box: 9 skipped: 0
+WHITE BIRCH ROAD 177 WHITE BIRCH RD | before: hydrant | after: ok 685 ft from 0095 via WHITE BIRCH ROAD | joins in box: 10 skipped: 0
+APPLE TREE LANE 25 APPLE TREE LA | before: far | after: far | joins in box: 23 skipped: 0
+WOODWAY RIDGE LANE 82 WOODWAY RIDGE LA | before: hydrant | after: ok 1519 ft from 0237 via WOODWAY RIDGE LANE, PONUS RIDGE, RUNNING BROOK LANE | joins in box: 11 skipped: 0
+TOMMY'S LANE 30 TOMMYS LA | before: hydrant | after: ok 325 ft from 0103 via TOMMY'S LANE | joins in box: 9 skipped: 0
+DEER PARK ROAD 4 DEER PARK RD | before: far | after: far | joins in box: 26 skipped: 0
+DOWN RIVER ROAD 5 DOWN RIVER RD | before: ok 494 ft from 0114 | after: ok 426 ft from 0112 via DOWN RIVER ROAD | joins in box: 9 skipped: 0
+BUTLER LANE 11 BUTLER LA | before: ok 141 ft from 0087 | after: ok 141 ft from 0087 via PUTNAM ROAD | joins in box: 9 skipped: 0
+TOBY'S LANE 23 TOBYS LA | before: far | after: far | joins in box: 20 skipped: 0
+HAWK'S HILL ROAD 286 HAWKS HILL RD | before: hydrant | after: ok 3469 ft from 0497 via WEST CROSS ROAD, HAWK'S HILL ROAD | joins in box: 14 skipped: 0
+PASTURES LANE 92 PASTURES LA | before: hydrant | after: ok 125 ft from 0236 via PASTURES LANE | joins in box: 3 skipped: 0
+SPRING WATER LANE 32 SPRING WATER LA | before: ok 1474 ft from 0007 | after: ok 1474 ft from 0007 via JELLIFF MILL ROAD, SPRING WATER LANE, OLD STAMFORD ROAD | joins in box: 6 skipped: 0
+BENNINGTON PLACE 95 BENNINGTON PL | before: hydrant | after: ok 381 ft from 0036 via BENNINGTON PLACE | joins in box: 12 skipped: 0
+FAWN LANE 19 FAWN LA | before: hydrant | after: hydrant | joins in box: 15 skipped: 0
+WELLES LANE 71 WELLES LA | before: hydrant | after: ok 3395 ft from 0031 via FROGTOWN ROAD, WELLES LANE, PONUS RIDGE | joins in box: 23 skipped: 0
+RIVER WIND ROAD 8 RIVER WIND RD | before: hydrant | after: hydrant | joins in box: 23 skipped: 0
+LONE TREE FARM ROAD 138 LONE TREE FARM RD | before: hydrant | after: ok 3990 ft from 0004 via LONE TREE FARM ROAD, CANOE HILL ROAD, BRUSHY RIDGE ROAD | joins in box: 6 skipped: 0
+SHADY KNOLL LANE 128 SHADY KNOLL LA | before: hydrant | after: ok 4116 ft from 0007 via JELLIFF MILL ROAD, SHADY KNOLL LANE, OLD STAMFORD ROAD | joins in box: 12 skipped: 0
+LOUISES LANE 34 LOUISES LA | before: hydrant | after: hydrant | joins in box: 12 skipped: 0
+MEETING GROVE LANE 1 MEETING GROVE LA | before: ok 966 ft from 0096 | after: ok 966 ft from 0096 via OLD ROCK LANE, WHITE OAK SHADE ROAD | joins in box: 8 skipped: 0
+PARRY COURT 25 PARRY CT | before: hydrant | after: hydrant | joins in box: 17 skipped: 0
+PARRY ROAD 147 PARRY RD | before: hydrant | after: hydrant | joins in box: 14 skipped: 0
+WARD LANE 59 WARD LA | before: hydrant | after: hydrant | joins in box: 14 skipped: 0
+LOUISES LANE dry 34 LOUISES LA | before: hydrant | after: ok 996 ft from dh-7 via LOUISES LANE | joins in box: 6 skipped: 0

@@ -1,0 +1,9 @@
+New Canaan: 5689 buildings over 1,500 sq ft, 2212 are 100 to 1,500 ft from a road with no hydrant near
+
+nc: 60 of 60 buildings get a driveway line
+  100 to 500 ft from the road: 58 of 58
+  500 to 1500 ft from the road: 2 of 2
+  no line: {}
+  driveway length against the straight line: median 1.28 times, largest 3.12 times
+  road entry point moves: median 56 ft, 19 of 60 move more than 100 ft
+python3 -u new-canaan/proto/driveway_line.py nc 60  98.44s user 1.06s system 96% cpu 1:42.95 total

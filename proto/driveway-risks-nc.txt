@@ -1,0 +1,8 @@
+nc: 60 buildings, 60 with an address point
+  address point to building: median 132 ft, largest 601 ft, 45 over 100 ft
+  address point to road line: 9 under 100 ft (the page stops the route on the road), 37 from 100 to 500 ft, 14 over 500 ft
+  driveway line from the address point (points 100 ft or more from a road): 45 of 51. From the building it was 48 of 51.
+  no line: {'no driveway outline in 150 ft of the address': 5, 'the driveway outline does not reach a road line': 1}
+  sample labels: ['1323 PONUS RIDGE', '54 PEQUOT LA', '390 BRUSHY RIDGE RD', '54 ROCKY BROOK RD']
+  request layer 18: median 103 KB, largest 662 KB, slowest 1.0 s
+  request layer 18 road: median 2906 KB, largest 6054 KB, slowest 8.2 s

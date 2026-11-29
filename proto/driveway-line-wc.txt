@@ -1,0 +1,10 @@
+Croton Falls FD: 2741 buildings over 1,500 sq ft, 1055 are 100 to 1,500 ft from a road with no hydrant near
+Goldens Bridge FD: 1444 buildings over 1,500 sq ft, 621 are 100 to 1,500 ft from a road with no hydrant near
+South Salem FD: 2463 buildings over 1,500 sq ft, 1345 are 100 to 1,500 ft from a road with no hydrant near
+
+wc: 55 of 60 buildings get a driveway line
+  100 to 500 ft from the road: 51 of 55
+  500 to 1500 ft from the road: 4 of 5
+  no line: {'the driveway outline does not reach a road line': 3, 'no driveway outline in 150 ft of the address': 2}
+  driveway length against the straight line: median 1.30 times, largest 3.18 times
+  road entry point moves: median 48 ft, 16 of 55 move more than 100 ft
