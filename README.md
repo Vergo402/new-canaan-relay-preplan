@@ -4,11 +4,16 @@ This tool is an aid to plan a long supply hose lay with relay engines in New Can
 
 It is a copy of the Relay Pumping Pre-plan page for Westchester County, New York: https://github.com/Vergo402/relay-pumping-preplan
 
+Live page: https://vergo402.github.io/new-canaan-relay-preplan/
+
 ## Use the page
 
-1. Download `dist/Relay Pumping Pre-plan - New Canaan.html`.
-2. Open the file in a current browser. No install and no account are necessary.
-3. Keep an internet connection. The page reads the map, the roads, the driveways, and the ground heights live.
+1. Open the live page in a current browser. No install and no account are necessary.
+2. Keep an internet connection. The page reads the map, the roads, the driveways, and the ground heights live.
+
+To keep a copy on a device, download `dist/Relay Pumping Pre-plan - New Canaan.html` and open that file.
+
+`.github/workflows/pages.yml` publishes the built page in `dist/` after each push to main. Build the page before a push.
 
 The page is a planning aid only. Verify each plan on site. The pump operator sets pressures from the gauges on scene.
 
