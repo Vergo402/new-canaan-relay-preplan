@@ -116,7 +116,7 @@ with sync_playwright() as p:
     ok('no district row and no district select', pg.locator('#setDistrict').count() == 0 and pg.locator('#side .sec[data-k=dist]').count() == 0 and 'district' not in pg.inner_text('#side').lower())
     labels = pg.evaluate("[...document.querySelectorAll('#side .sec[data-k] .su')].map(b => b.firstElementChild.innerText.toUpperCase())")
     ok('exactly three setup rows: 1. ADDRESS, 2. WATER SUPPLY, 3. ROUTE', labels == ['1. ADDRESS', '2. WATER SUPPLY', '3. ROUTE'], labels)
-    ok('header subtitle', pg.inner_text('.brand p') == 'New Canaan, CT · Pilot v0.32 · Planning aid only. Verify on site.', pg.inner_text('.brand p'))
+    ok('header subtitle', pg.inner_text('.brand p') == 'New Canaan, CT · Pilot v0.33 · Planning aid only. Verify on site.', pg.inner_text('.brand p'))
     data = json.loads((HERE / 'data' / 'hydrants.json').read_text())
     n_nc, n_dry = sum(1 for h in data if h[3] == 'NC'), sum(1 for h in data if h[3] == 'DRY')
     ok('data: 283 hydrants and 27 dry hydrants', (n_nc, n_dry) == (283, 27), (n_nc, n_dry))
@@ -235,7 +235,7 @@ with sync_playwright() as p:
     ok('a New Canaan plan file opens and the page keeps working', status(q) == 'Plan opened. It has no route.' and q.locator('#setDistrict').count() == 0, status(q))
     q.click('#btnSettings'); q.click('#btnSaveDefaults'); q.wait_for_timeout(200)
     keys = q.evaluate('Object.keys(localStorage)')
-    ok('storage keys start with nc- (the seen mark of the list of updates and the defaults)', sorted(keys) == ['nc-relay-defaults-v1', 'nc-relay-nocloud-off', 'nc-relay-seen-v0.32'], keys)
+    ok('storage keys start with nc- (the seen mark of the list of updates and the defaults)', sorted(keys) == ['nc-relay-defaults-v1', 'nc-relay-nocloud-off', 'nc-relay-seen-v0.33'], keys)
     q.close()
 
     # ---- v0.26 road join: a side road that stops short of the road it meets ----
@@ -356,9 +356,9 @@ with sync_playwright() as p:
     open29(k, plan29('Hand site', [(0, 500), (1000, 500), (2000, 500), (3000, 500)], manual={'500': [100], '1250': [100], '2000': [100]}))
     pw = ' '.join(e.inner_text() for e in k.locator('#results .warn').all()); k.click('#btnCard'); k.wait_for_timeout(600); cw = k.evaluate(CW29)
     ok('v0.29 H1: a hand-moved relay with a section that is too long: each of the three card blocks prints both cautions; the planner keeps its texts and the Reset button', all(x.startswith('Caution. ') and 'One hose section is longer than 1,000 ft, the supply hose on one engine.' in x and x.endswith('Relay positions were moved by hand.') for x in cw) and 'Relay positions for this flow were moved by hand.' in pw and 'Move the relay engine, or select Reset to automatic.' in pw and k.locator('#btnAuto').count() == 1, cw)
-    fit3 = k.evaluate("[document.getElementById('map').getBoundingClientRect().height, document.getElementById('right').scrollHeight - 57.6, document.getElementById('cardBody').classList.contains('tight'), document.querySelector('#cardBody .notes').getBoundingClientRect().height]")
+    fit3 = k.evaluate("[document.getElementById('map').getBoundingClientRect().height, document.getElementById('right').scrollHeight - 57.6, document.getElementById('cardBody').classList.contains('tight'), parseFloat(getComputedStyle(document.querySelector('#cardBody .notes')).minHeight)]")
     print('CARD WITH CAUTIONS IN ALL THREE BLOCKS (extreme case, can need a second page):', fit3)
-    ok('v0.29: a card that is too long with the map at 1.8 in gives the Notes box no minimum height', abs(fit3[0] - 172.8) < 1 and fit3[2] is True and fit3[3] < 35, fit3)
+    ok('v0.29: a card that is too long with the map at 1.8 in gives the Notes box no minimum height', abs(fit3[0] - 172.8) < 1 and fit3[2] is True and fit3[3] == 0, fit3)  # v0.33: the box fills the height of the QR row, so the check reads the minimum height
     k.screenshot(path=str(HERE / 'out' / 'v29-card-cautions.png'), full_page=True)
     man = k.evaluate('JSON.stringify(window.__relay.state.manual)'); d1 = k.evaluate(DRAG29); bx = k.locator('.em.R').first.bounding_box()
     k.mouse.move(bx['x'] + 10, bx['y'] + 10); k.mouse.down(); k.mouse.move(bx['x'] + 10, bx['y'] + 70, steps=6); k.mouse.up(); k.wait_for_timeout(400)
@@ -765,6 +765,49 @@ with sync_playwright() as p:
     ok('v0.32: on a phone the warning fits the screen and both buttons are in view and 44 px or taller', g32==[True]*3, g32)
     m32.screenshot(path='out/v32-no-cloud-warning-built-phone.png'); m32.close()
     ok('no page errors in the v0.32 checks', not [e for e in errors[e32:] if 'Failed to load resource' not in e], errors[e32:][:3])
+    # ---- v0.33: the QR code on the card, and a card code that opens a plan ----
+    e33 = len(errors)
+    LINK33 = 'https://vergo402.github.io/new-canaan-relay-preplan/#p='
+    def fresh33(h=''):
+        q = b.new_context(viewport={'width':1440,'height':900}).new_page(); q.add_init_script(SEEN)
+        q.on('pageerror', lambda e: errors.append('PAGEERROR '+str(e))); q.route('**/*', handle); q.goto(test_html.resolve().as_uri()+h); q.wait_for_timeout(900); return q
+    R33 = [(0, 0), (800, 120), (1600, -90), (2400, 200)]
+    q33 = fresh33(); open29(q33, plan29('QR site', R33, manual={'500': [900]}, pumps={'all': 1500})); q33.click('#btnCard'); q33.wait_for_timeout(600)
+    g33 = q33.evaluate("""(() => { const sv=document.querySelector('#cardBody .qr svg'), r=sv.getBoundingClientRect(), n=document.querySelector('#cardBody .notes').getBoundingClientRect(), f=document.querySelector('#cardBody .foot').getBoundingClientRect(), cap=document.querySelector('#cardBody .qr span');
+      return {n:document.querySelectorAll('#cardBody .qr svg').length, w:r.width, h:r.height, cap:cap.textContent, capColor:getComputedStyle(cap).color, fills:[...sv.querySelectorAll('[fill]')].map(e=>e.getAttribute('fill')).join(),
+        right:r.left>=n.right && r.left>=f.right, below:f.top>=n.bottom, capAlign:getComputedStyle(cap).textAlign}; })()""")
+    ok('v0.33: the card has one QR code, 1.1 in square, black on white, right of the Notes box and the footer', g33['n']==1 and abs(g33['w']-105.6)<1 and abs(g33['h']-105.6)<1 and g33['fills']=='#fff,#000' and g33['right'] and g33['below'], g33)
+    ok('v0.33: the QR caption reads "Scan to open this pre-plan", centred, black', g33['cap']=='Scan to open this pre-plan' and g33['capAlign']=='center' and g33['capColor']=='rgb(0, 0, 0)', g33)
+    PD33 = "(() => { const st=window.__relay.state; return {name:st.name,sourceType:st.sourceType,sourceHydrant:st.sourceHydrant,points:st.points,flow:st.flow,settings:st.settings,manual:st.manual,pumps:st.pumps,addr:window.__relay.found()}; })()"
+    same33 = q33.evaluate("""(() => { const st=window.__relay.state; const d=""" + PD33 + """;
+      const link='""" + LINK33 + """'+RelayCore.planToLink(d), q=qrcode(0,'M'); q.addData(link); q.make(); let p=''; const n=q.getModuleCount();
+      for (let r=0;r<n;r++) for (let c=0;c<n;c++) if (q.isDark(r,c)) p+='M'+(c+4)+' '+(r+4)+'h1v1h-1z';
+      return [document.querySelector('#cardBody .qr path').getAttribute('d')===p, document.querySelector('#cardBody .qr svg').getAttribute('viewBox')==='0 0 '+(n+8)+' '+(n+8), link.length, link.indexOf('Gate')]; })()""")
+    ok('v0.33: the QR code holds the New Canaan web address and the plan with no notes', same33[0] and same33[1] and same33[2] < 660 and same33[3] < 0, same33)
+    q33.screenshot(path='out/v33_card_qr.png', full_page=True)
+    q33.click('#btnBack'); q33.wait_for_timeout(300)
+    open29(q33, plan29('QR plain', [(0, 900), (800, 900), (1600, 900)])); q33.click('#btnCard'); q33.wait_for_timeout(600)  # a usual card: it must print on one page with the QR row
+    q33.emulate_media(media='print'); q33.pdf(path='out/card_qr.pdf', format='Letter', print_background=True, prefer_css_page_size=True); q33.emulate_media(media='screen')
+    n33p = len(re.findall(rb'/Type\s*/Page(?![a-zA-Z])', pathlib.Path('out/card_qr.pdf').read_bytes()))
+    ok('v0.33: a usual card with the QR row prints on one page', n33p == 1, n33p)
+    q33.click('#btnBack'); q33.wait_for_timeout(300)
+    open29(q33, plan29('QR site', R33, manual={'500': [900]}, pumps={'all': 1500}))
+    lk33 = q33.evaluate("RelayCore.planToLink(" + PD33 + ")")
+    SN33 = "(() => { const s=window.__relay.state; return {name:s.name, notes:s.notes, pts:s.points.map(p=>[Math.round(p.lat*1e6),Math.round(p.lng*1e6)]), set:s.settings, manual:s.manual, pumps:s.pumps, flow:s.flow, hyd:s.sourceHydrant, st:s.sourceType, hash:location.hash, status:document.getElementById('status').textContent, cls:document.getElementById('status').className}; })()"
+    a33 = q33.evaluate(SN33); q33.close()
+    BU33 = "(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; })()"
+    o33 = fresh33('#p=' + lk33); o33.wait_for_selector('#flowTable', timeout=8000); o33.wait_for_timeout(500); c33 = o33.evaluate(SN33)
+    ok('v0.33: a page opened with #p= and the link text has the same name, route, settings, relay positions, and pumps, and the hash is gone', {k: v for k, v in c33.items() if k not in ('notes', 'hash', 'status', 'cls')} == {k: v for k, v in a33.items() if k not in ('notes', 'hash', 'status', 'cls')} and c33['hash'] == '' and c33['notes'] == '' and len(c33['pts']) == 4, (a33, c33))
+    ok('v0.33: after a card code the status says "Pre-plan opened from a card code." and the leave guard is off', c33['status'] == 'Pre-plan opened from a card code.' and o33.evaluate(BU33) is False, c33['status'])
+    o33.evaluate("window.__relay.state.name = 'Changed'"); ok('v0.33: a change after a card code turns the leave guard on', o33.evaluate(BU33) is True); o33.close()
+    x33 = fresh33('#p=1~zz'); d33 = x33.evaluate(SN33)
+    ok('v0.33: a card code that is not valid gives an error status, the hash is gone, and no route loads', d33['status'] == 'This card code is not valid. Open the plan file.' and d33['cls'] == 'err' and d33['hash'] == '' and d33['pts'] == [], d33['status']); x33.close()
+    M33 = [(i * 300, (1500 if i % 2 else -1500)) for i in range(130)]
+    y33 = fresh33(); open29(y33, plan29('Many points', M33)); y33.click('#btnCard'); y33.wait_for_timeout(600)
+    n33 = y33.evaluate("(() => { const q=document.querySelector('#cardBody .qr'); return {svg:document.querySelectorAll('#cardBody svg').length, text:q.innerText, color:getComputedStyle(q.querySelector('.nq')).color, notes:!!document.querySelector('#cardBody .notes')}; })()")
+    ok('v0.33: a route with too many points prints "No code." and no QR', n33['svg'] == 0 and n33['text'] == 'No code. This route has too many points. Open the plan file.' and n33['color'] == 'rgb(0, 0, 0)' and n33['notes'], n33)
+    y33.close()
+    ok('no page errors in the v0.33 checks', not [e for e in errors[e33:] if 'Failed to load resource' not in e], errors[e33:][:3])
     ok('no unmocked request', not bad, bad[:3])
     ok('no console error in any page', not errors, errors[:3])
     b.close()

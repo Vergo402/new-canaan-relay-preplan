@@ -1,6 +1,6 @@
 # New Canaan build notes
 
-Files: src/calculator.html (fork, v0.32), fetch_data.py, data/hydrants.json (283 NC + 27 DRY), data/boundary.geojson (id NC), build.py (calls ../build.py unchanged with an empty town file), test_ui.py (192 checks), dist/Relay Pumping Pre-plan - New Canaan.html.
+Files: src/calculator.html (fork, v0.33), fetch_data.py, data/hydrants.json (283 NC + 27 DRY), data/boundary.geojson (id NC), build.py (calls ../build.py unchanged with an empty town file), test_ui.py (211 checks), dist/Relay Pumping Pre-plan - New Canaan.html.
 Diff vs src/calculator.html: see the scratchpad file nc-src.diff (+75 / -82 lines). The `core` script is byte-identical.
 
 ## Decisions
@@ -145,3 +145,12 @@ ALL PASS
 - `test_ui.py`: 9 new checks, from the Westchester v0.32 checks. `SEEN`, the v0.30 pages, the header text, and the storage key list changed. 201 of 201 PASS. The `core` script did not change.
 - SHA-256 of the build: `3d755b8b1932e188aba79319387542fd4613b64e35a302a079bba406f174474c`.
 - Not done: no real phone check.
+
+## v0.33 port of the Westchester v0.33 (2026-12-02)
+- Ported from the Westchester commit `05705d5` (Alex asked for it): a QR code on each card. It holds the live page address `https://vergo402.github.io/new-canaan-relay-preplan/#p=` and the plan with no notes. A link above 660 characters prints no code.
+- Link format: the same as Westchester (format 1, 19 fields). This plan has no district setting, so that field stays empty. A page opened with `#p=` gets the app name `nc-relay-calculator` added, because `loadPlan` here refuses a file with another app name.
+- The build uses `../build.py`, which puts `qrcode-generator` from `../node_modules` into the `/*QR_JS*/` marker. The source has that marker now.
+- `test_ui.py`: 10 new checks (QR size and place, QR text, one page in print, open from a link, status, leave guard, a bad code, too many points). The v0.29 Notes check reads the computed minimum height. The version texts changed. 211 of 211 PASS.
+- `node ../tests/test_core.js` on the built page: 100 of 100 PASS (the 10 new checks are the card code checks).
+- SHA-256 of the build: `70adc44d5eeab4f9de7e922dd090e9872f66056cae8efa9854052f351d480dc6`.
+- Not done: no scan with a real phone, and no live run on the published page.

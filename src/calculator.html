@@ -283,7 +283,13 @@ body.card #profile{height:1.47in}
 #cardBody .hr{border-left:10px solid #111}
 #cardBody .key{font-size:10.5px;color:#444;margin:2px 0 8px}
 #cardBody .foot{margin-top:7px;color:#444;font-size:10px;line-height:1.35}
-#cardBody .notes{border:1px solid #9aa3ab;padding:5px 7px;min-height:.45in}
+/* v0.33: the bottom of the card. The Notes box and the footer are on the left, the QR code is on the right. All marks are black. */
+#cardBody .bot{display:flex;gap:12px;align-items:stretch}
+#cardBody .bl{flex:1;min-width:0;display:flex;flex-direction:column}
+#cardBody .qr{flex:none;width:1.1in;text-align:center;color:#000;font-size:10px;line-height:1.3}
+#cardBody .qr svg{display:block;width:1.1in;height:1.1in}
+#cardBody .qr .nq{text-align:left;border:1px solid #000;padding:5px;font-size:10px}
+#cardBody .notes{border:1px solid #9aa3ab;padding:5px 7px;min-height:.45in;flex:1}
 #cardBody.tight .notes{min-height:0}
 @media print{
   #news,#nocloud{display:none!important}
@@ -349,6 +355,7 @@ body.card #pumpPanel{display:none}
   <div class="hd"><h2 id="newsT">What is new</h2><span>Relay Pumping Pre-plan &middot; New Canaan</span></div>
   <!-- Each update adds one section at the top. The first version must equal the version in the header. -->
   <div class="ls" tabindex="0" role="group" aria-label="List of updates">
+    <section><h3><b>v0.33</b><span>December 2, 2026</span></h3><ul><li>New: each card has a QR code. Scan it with a phone to open the pre-plan on the page and change it.</li><li>The code holds the route and the settings. It does not hold the notes.</li><li>A route with too many points prints no code. Open the plan file.</li></ul></section>
     <section><h3><b>v0.32</b><span>December 2, 2026</span></h3><ul><li>New: a warning opens when the page opens. The page saves nothing online. Save a plan file or print a card to keep your work.</li><li>Select <b>I understand, never show this warning again</b> to stop the warning in this browser.</li><li>When you close or reload a tab with work that is not saved, the browser asks first.</li></ul></section>
     <section><h3><b>v0.31</b><span>December 2, 2026</span></h3><ul><li>New and optional: select <b>Engine pump capacity</b> to give the page the pump capacity of your engines. The page then finds the engine count again for your pumps, and marks each flow that is above a pump rating.</li><li>New: add or remove a relay engine by hand, below the engine list or with a click on a relay engine.</li><li>New: this list shows one time after each update. Click the version number in the title to see it again.</li><li>With no pump capacity the page works as before. It assumes that each pump can give each flow.</li><li>The page does not check the flow that the water source can give.</li></ul></section>
     <section><h3><b>v0.30</b><span>November 29, 2026</span></h3><ul><li>The page checks each value in a plan file when the file opens. It names each value that was not valid.</li></ul></section>
@@ -367,7 +374,7 @@ body.card #pumpPanel{display:none}
 </dialog>
 <div id="app">
   <aside id="side">
-    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot <button type="button" id="btnNews" title="What is new">v0.32</button> &middot; Planning aid only. Verify on site.</p></div>
+    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot <button type="button" id="btnNews" title="What is new">v0.33</button> &middot; Planning aid only. Verify on site.</p></div>
       <button type="button" id="btnSettings" aria-label="Settings" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <div id="status">Find the address in step 1.</div>
     <div id="setView">
@@ -527,6 +534,7 @@ body.card #pumpPanel{display:none}
 <script type="application/json" id="hydrant-data">[]</script>
 <script type="application/json" id="user-defaults">null</script>
 <script>/*LEAFLET_JS*/</script>
+<script>/*QR_JS*/</script>
 
 <script id="core">
 /* Relay hydraulics. Pure functions, no page or network access. */
@@ -873,7 +881,48 @@ var RelayCore = (function () {
     var shortDrive = A.ft < SHORT_DRIVE_FT;
     return { points: [{ lat: h[1], lng: h[0] }].concat(simplify(road, o.tolFt || 8), shortDrive ? [] : [{ lat: addr.lat, lng: addr.lng }]), hydrant: h, roadFt: best.d, streets: streets, shortDrive: shortDrive };
   }
-  return { flPer100: flPer100, distFt: distFt, routeFt: routeFt, densify: densify, buildProfile: buildProfile, stats: stats, solve: solve, pumpFrac: pumpFrac, pumpNetMax: pumpNetMax, pumpCap: pumpCap, pumpCheck: pumpCheck, PUMP_RATINGS: PUMP_RATINGS,
+  // v0.33: the card code. The link text holds the plan (no notes) after #p=. A scan opens the page with the plan loaded.
+  // Format 1. Fields go in this order, with ~ between them: 1, name, source type, hydrant number, hydrant code, flow, hose, cap, residual, slack,
+  // hose on each engine, lay, district, relay positions, pumps, address text, address lat, address lng, route points. Text uses %XX escapes.
+  // Relay positions: flows join with _, and each flow is the flow then its positions, with . between. Pumps: all.source.relay.attack.
+  // An address lat and lng are whole numbers of 0.000001 degree. The route points go last: the lat and lng of each point is the change from the point before,
+  // as a zigzag number in 5-bit groups (bit 32 means more groups), with the 64 characters A-Z a-z 0-9 - _ .
+  var QA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', QKEYS = ['hose', 'cap', 'residual', 'slack', 'hosePerEngine'];
+  function qVar(n) { var z = n < 0 ? -2 * n - 1 : 2 * n, s = ''; while (z >= 32) { s += QA.charAt(z % 32 + 32); z = Math.floor(z / 32); } return s + QA.charAt(z); }
+  function qTxt(v) { return v == null ? '' : encodeURIComponent(v).replace(/[!'()*~]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); }); }
+  function qNum(v) { if (v === '') return undefined; var n = Number(v); if (!isFinite(n)) throw new Error('Not a number.'); return n; }
+  function qList(t) { return t === '' ? [] : t.split('.').map(qNum); }
+  function planToLink(d) {
+    var s = d.settings || {}, h = d.sourceHydrant, a = d.addr, pu = d.pumps || {}, m = d.manual || {}, la = 0, ln = 0, pts = '';
+    var pk = ['all', 's', 'r', 'a'].map(function (k) { return pu[k] || 0; });
+    d.points.forEach(function (p) { var y = Math.round(p.lat * 1e6), x = Math.round(p.lng * 1e6); pts += qVar(y - la) + qVar(x - ln); la = y; ln = x; });
+    return ['1', qTxt(d.name), qTxt(d.sourceType), h ? qTxt(h.num) : '', h ? qTxt(h.code) : '', qTxt(d.flow)]
+      .concat(QKEYS.map(function (k) { return qTxt(s[k]); }), [qTxt(s.lay), qTxt(s.district),
+        Object.keys(m).map(function (q) { return [q].concat(m[q]).join('.'); }).join('_'), pk.some(Boolean) ? pk.join('.') : '',
+        a ? qTxt(a.label) : '', a ? String(Math.round(a.lat * 1e6)) : '', a ? String(Math.round(a.lng * 1e6)) : '', pts]).join('~');
+  }
+  function linkToPlan(t) {
+    var f = String(t).split('~'), i = 1; if (f[0] !== '1' || f.length !== 19) throw new Error('This is not a card code.');
+    var tx = function () { return decodeURIComponent(f[i++]); }, name = tx(), st = tx(), hn = tx(), hc = tx(), flow = qNum(f[i++]), s = {}, man = {}, pu = { all: 0, s: 0, r: 0, a: 0 };
+    QKEYS.forEach(function (k) { var v = qNum(f[i++]); if (v !== undefined) s[k] = v; });
+    s.lay = tx() || null; s.district = tx() || null;
+    if (s.district !== null) s.district = qNum(s.district);
+    if (f[i] !== '') f[i].split('_').forEach(function (g) { var l = qList(g); man[l[0]] = l.slice(1); });
+    i++;
+    if (f[i] !== '') { var pl = qList(f[i]); if (pl.length !== 4) throw new Error('This is not a card code.'); ['all', 's', 'r', 'a'].forEach(function (k, j) { pu[k] = pl[j]; }); }
+    i++;
+    var al = tx(), ay = qNum(f[i++]), ax = qNum(f[i++]), points = [], c = f[i], v = 0, sh = 0, y = 0, x = 0, n = [];
+    for (var j = 0; j < c.length; j++) {
+      var g = QA.indexOf(c.charAt(j)); if (g < 0) throw new Error('This is not a card code.');
+      v += (g % 32) * Math.pow(2, sh); sh += 5;
+      if (g < 32) { n.push(v % 2 ? -(v + 1) / 2 : v / 2); v = 0; sh = 0; }
+    }
+    if (sh || n.length % 2) throw new Error('This is not a card code.');
+    for (j = 0; j < n.length; j += 2) { y += n[j]; x += n[j + 1]; points.push({ lat: y / 1e6, lng: x / 1e6 }); }
+    return { name: name, sourceType: st, sourceHydrant: hn || hc ? { num: hn, code: hc } : null, points: points, flow: flow, settings: s, manual: man, pumps: pu,
+      addr: ay === undefined || ax === undefined ? null : { lat: ay / 1e6, lng: ax / 1e6, label: al } };
+  }
+  return { planToLink: planToLink, linkToPlan: linkToPlan, flPer100: flPer100, distFt: distFt, routeFt: routeFt, densify: densify, buildProfile: buildProfile, stats: stats, solve: solve, pumpFrac: pumpFrac, pumpNetMax: pumpNetMax, pumpCap: pumpCap, pumpCheck: pumpCheck, PUMP_RATINGS: PUMP_RATINGS,
     nearestOnPaths: nearestOnPaths, drivewayLine: drivewayLine, simplify: simplify, pointInPolygon: pointInPolygon, draftRoute: draftRoute,
     EP: EP, LINE_MIN: LINE_MIN, LDH_MAX: LDH_MAX, HOSE_MAX: HOSE_MAX, hoseMax: hoseMax, SHORT_DRIVE_FT: SHORT_DRIVE_FT, MAX_DRAFT_FT: MAX_DRAFT_FT, DRIVE_MAX_FT: DRIVE_MAX_FT };
 })();
@@ -1569,6 +1618,17 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   $('profile').addEventListener('mouseleave', function () { if (hoverMarker) { map.removeLayer(hoverMarker); hoverMarker = null; } var cur = document.getElementById('pcur'); if (cur) cur.setAttribute('opacity', '0'); });
 
   /* ---------- card ---------- */
+  // v0.33: the QR code on the card. It holds the address of the live page and the plan with no notes. A link that is too long gets no code.
+  var CARD_LINK = 'https://vergo402.github.io/new-canaan-relay-preplan/#p=', QR_MAX = 660;
+  function qrHtml() {
+    var d = planData(); delete d.notes; delete d.savedAt;
+    var link = CARD_LINK + RelayCore.planToLink(d);
+    if (link.length > QR_MAX) return '<div class="qr"><div class="nq"><b>No code.</b> This route has too many points. Open the plan file.</div></div>';
+    var q = qrcode(0, 'M'), path = '', n, t, r, c; q.addData(link); q.make(); n = q.getModuleCount(); t = n + 8; // 4 modules of quiet zone on each side
+    for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (q.isDark(r, c)) path += 'M' + (c + 4) + ' ' + (r + 4) + 'h1v1h-1z';
+    return '<div class="qr"><svg viewBox="0 0 ' + t + ' ' + t + '" shape-rendering="crispEdges" role="img" aria-label="QR code of this pre-plan"><rect width="' + t + '" height="' + t + '" fill="#fff"/><path d="' + path + '" fill="#000"/></svg>' +
+      '<span>Scan to open this pre-plan</span></div>';
+  }
   function renderCard() {
     var p = state.profile; if (!p) { $('cardHead').innerHTML = $('cardBody').innerHTML = ''; return; }
     var st = RelayCore.stats(p), s = state.settings, today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
@@ -1599,10 +1659,10 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
       h += '</div>' + cwH + '</div>';
     });
     if (s.lay) h += '<p class="key">The arrow shows the way each engine drives as it lays hose. The arrowhead is where that engine stops and pumps.' + (s.lay === 'forward' ? ' The source engine lays no hose.' : '') + '</p>';
-    h += '<div class="notes"><b>Notes:</b> ' + esc(state.notes) + '</div>';
+    h += '<div class="bot"><div class="bl"><div class="notes"><b>Notes:</b> ' + esc(state.notes) + '</div>';
     // v0.28 footer (Alex, 2026-11-29): the settings and the safety text only. The Settings view keeps the full rules.
     h += '<div class="foot">Settings: ' + (s.hose === 3 ? 'dual 3" lines' : s.hose + '" LDH') + ', maximum PDP ' + s.cap + ' PSI, intake ' + s.residual + ' PSI, slack ' + s.slack + '%, ' + fmt(s.hosePerEngine) + ' ft of hose on each engine' + (pumpText() ? ', pump capacity: ' + pumpText() : '') + '. ' +
-      'Each PDP is a minimum. ' + (pumpText() ? 'A higher PDP lowers the pump capacity. ' : '') + 'This card does not show the flow the water source can give. Planning aid only. The pump operator sets pressures from the gauges on scene.</div>';
+      'Each PDP is a minimum. ' + (pumpText() ? 'A higher PDP lowers the pump capacity. ' : '') + 'This card does not show the flow the water source can give. Planning aid only. The pump operator sets pressures from the gauges on scene.</div></div>' + qrHtml() + '</div>';
     $('cardBody').innerHTML = h;
     [].forEach.call($('cardFlows').children, function (b) { var on = +b.getAttribute('data-q') === state.flow; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     mapTag.getContainer().textContent = 'Map: ' + fmt(state.flow) + ' GPM';
@@ -1725,7 +1785,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
       addr: found };
   }
   var PLAN_TXT = { hose: 'hose size', cap: 'maximum PDP', residual: 'intake pressure', slack: 'slack', hosePerEngine: 'hose on each engine' };
-  function loadPlan(d, quiet) {
+  function loadPlan(d, quiet, okMsg) {
     if (!d || d.app !== 'nc-relay-calculator' || !Array.isArray(d.points)) throw new Error('This file is not a relay plan.');
     // v0.29 (review item M4): a plan file is outside data. Each value is checked. A value that is not valid is not used.
     var fs = d.settings && typeof d.settings === 'object' ? d.settings : {}, good = layer(fs), own = Object.prototype.hasOwnProperty, hy = d.sourceHydrant;
@@ -1748,8 +1808,8 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     syncInputs(); setDrawing(false);
     var one = bad.length === 1, note = !bad.length ? '' : 'Plan opened. ' + bad.length + (one ? ' setting in the file was' : ' settings in the file were') + ' not valid: ' + bad.join(', ') + '. ' +
       (nDef === bad.length ? 'The page uses your default' + (one ? '' : 's') + ' for ' + (one ? 'it' : 'them') : 'The page does not use ' + (one ? 'it' : 'them')) + '. Check step 2.';
-    if (state.points.length > 1) { map.fitBounds(routeBounds(), { padding: [60, 60], maxZoom: 19 }); note ? compute(note, 'err') : compute(); }
-    else { render(); if (note) setStatus(note, 'err'); else if (!quiet) setStatus('Plan opened. It has no route.'); }
+    if (state.points.length > 1) { map.fitBounds(routeBounds(), { padding: [60, 60], maxZoom: 19 }); note ? compute(note, 'err') : compute(okMsg); }
+    else { render(); if (note) setStatus(note, 'err'); else if (okMsg || !quiet) setStatus(okMsg || 'Plan opened. It has no route.'); }
   }
   // v0.32: the leave guard. The page keeps a copy of the last plan file that it saved or opened. savedAt changes each time, so it is not in the copy.
   var savedPlan = '';
@@ -2051,6 +2111,12 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   nc.onkeydown = function (e) { e.stopPropagation(); }; // Enter on a button must not finish a route
   nc.onclose = function () { if (!newsSeen) openNews(); };
   if (!ncOff && nc.showModal) nc.showModal(); else if (!newsSeen) openNews();
+  // v0.33: a card code opens the plan. The hash goes away, so a reload or a share does not carry it. The plan counts as an opened plan file for the leave guard.
+  if (location.hash.indexOf('#p=') === 0) {
+    var code = location.hash.slice(3);
+    history.replaceState(null, '', location.pathname + location.search);
+    try { var cp = RelayCore.linkToPlan(code); cp.app = 'nc-relay-calculator'; loadPlan(cp, false, 'Pre-plan opened from a card code.'); savedPlan = planKey(); } catch (e) { setStatus('This card code is not valid. Open the plan file.', 'err'); }
+  }
   window.__relay = { state: state, map: map, cardFileName: cardFileName, found: function () { return found; }, joinBreaks: joinBreaks };
 })();
 </script>
