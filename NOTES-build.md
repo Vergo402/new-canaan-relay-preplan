@@ -1,6 +1,6 @@
 # New Canaan build notes
 
-Files: src/calculator.html (fork, v0.31), fetch_data.py, data/hydrants.json (283 NC + 27 DRY), data/boundary.geojson (id NC), build.py (calls ../build.py unchanged with an empty town file), test_ui.py (192 checks), dist/Relay Pumping Pre-plan - New Canaan.html.
+Files: src/calculator.html (fork, v0.32), fetch_data.py, data/hydrants.json (283 NC + 27 DRY), data/boundary.geojson (id NC), build.py (calls ../build.py unchanged with an empty town file), test_ui.py (192 checks), dist/Relay Pumping Pre-plan - New Canaan.html.
 Diff vs src/calculator.html: see the scratchpad file nc-src.diff (+75 / -82 lines). The `core` script is byte-identical.
 
 ## Decisions
@@ -42,7 +42,7 @@ ALL PASS
 - Data limit, not fixed: about 45 side roads (2.3% of road length) do not share a point with the main road network in layer 29. An auto draw from or to those roads fails and the page says to draw manually. Example: Louises Lane, dry hydrant dh-7.
 - Data limit, not fixed: 17 of 27 dry hydrants and 30 of 283 hydrants are more than 150 ft from a road line. The auto draw does not use them (the same 150 ft rule as the Westchester page). A manual route still snaps to them.
 - The dry hydrant auto draw passed only in the mocked test. No live case passed, because the live cases tried hit the two limits above.
-- Build: `python3 new-canaan/build.py`. Test: `.venv/bin/python new-canaan/test_ui.py` (192 checks). Data: `python3 new-canaan/fetch_data.py`.
+- Build: `python3 new-canaan/build.py`. Test: `.venv/bin/python new-canaan/test_ui.py` (201 checks). Data: `python3 new-canaan/fetch_data.py`.
 
 ## Road join prototype, 2026-11-28 (REPLACED: version 1 at 65 ft. Its numbers are not valid. See the next two sections.)
 - Proposed fix: `proto/join-proto.js`, `joinBreaks(roads, 65)`, called on the roads before `RelayCore.draftRoute`. Core stays the same.
@@ -138,3 +138,10 @@ ALL PASS
 - Not ported: the "Fire District" label and the district hint (this page has no district row). The list of updates holds v0.31, v0.30, and v0.29 only. The Westchester sections about water mains do not apply.
 - The `core` script is the Westchester v0.31 core plus the New Canaan driveway line code, the `maxFt` option of `draftRoute`, and the `drivewayLine` and `DRIVE_MAX_FT` exports. The pump functions are the same.
 - `test_ui.py`: 192 of 192 PASS. `node ../tests/test_core.js` on the built page: 90 of 90 PASS.
+
+## v0.32 port of the Westchester v0.32 (2026-12-02)
+- Ported from the Westchester commit `e6aac3e` (Alex asked for it): the "Nothing is saved online" popup, its two buttons, and the leave guard. The text is the same, except the subtitle "Relay Pumping Pre-plan &middot; New Canaan".
+- The "never show" mark is `nc-relay-nocloud-off`. The list of updates opens after the warning closes.
+- `test_ui.py`: 9 new checks, from the Westchester v0.32 checks. `SEEN`, the v0.30 pages, the header text, and the storage key list changed. 201 of 201 PASS. The `core` script did not change.
+- SHA-256 of the build: `3d755b8b1932e188aba79319387542fd4613b64e35a302a079bba406f174474c`.
+- Not done: no real phone check.

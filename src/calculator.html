@@ -48,6 +48,24 @@ button,input,select{font:inherit;color:inherit}
 #news li{margin-bottom:2px}
 #news .ft{padding:12px 18px;text-align:right}
 #news .ft .btn{min-height:44px;padding:9px 22px}
+/* v0.32: the warning that the page saves nothing online. It uses the frame of the list of updates. */
+#nocloud{width:calc(100% - 24px);max-width:520px;max-height:calc(100% - 24px);padding:0;border:0;border-radius:8px;background:var(--panel);color:var(--ink);overflow:hidden}
+#nocloud[open]{display:flex;flex-direction:column}
+#nocloud::backdrop{background:rgba(28,33,38,.6)}
+#nocloud .hd{background:var(--red);color:#fff;padding:13px 18px}
+#nocloud h2{font-size:17px;margin:0}
+#nocloud .hd span{font-size:12px;color:#f7d9d6}
+#nocloud .bd{padding:14px 18px 4px;overflow-y:auto;min-height:0}
+#nocloud p{margin:0 0 10px}
+#nocloud ul{margin:0 0 12px;padding-left:18px}
+#nocloud li{margin-bottom:6px}
+#nocloud .tip{margin:0 0 14px;padding:10px 12px;background:var(--blue-soft);border:1px solid #b5d4f4;border-radius:6px}
+#nocloud .tip b{color:var(--blue)}
+#nocloud .ft{padding:12px 18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+#nocloud .ft .btn{min-height:44px;padding:9px 22px;white-space:normal}
+#nocloud .ft .btn.go{background:var(--ink);border-color:var(--ink);color:#fff}
+#nocloud .ft .btn.go:hover{background:#3a434c}
+#nocloud .ft .btn.off{font-weight:400}
 .sec{padding:14px 18px 4px;border-bottom:1px solid var(--line)}
 .sec:last-child{border-bottom:0}
 .sec h2{font-size:11px;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);margin:0 0 8px}
@@ -268,7 +286,7 @@ body.card #profile{height:1.47in}
 #cardBody .notes{border:1px solid #9aa3ab;padding:5px 7px;min-height:.45in}
 #cardBody.tight .notes{min-height:0}
 @media print{
-  #news{display:none!important}
+  #news,#nocloud{display:none!important}
   @page{size:letter portrait;margin:.45in}
   body.card{background:#fff}
   body.card #cardBar{display:none}
@@ -331,15 +349,25 @@ body.card #pumpPanel{display:none}
   <div class="hd"><h2 id="newsT">What is new</h2><span>Relay Pumping Pre-plan &middot; New Canaan</span></div>
   <!-- Each update adds one section at the top. The first version must equal the version in the header. -->
   <div class="ls" tabindex="0" role="group" aria-label="List of updates">
+    <section><h3><b>v0.32</b><span>December 2, 2026</span></h3><ul><li>New: a warning opens when the page opens. The page saves nothing online. Save a plan file or print a card to keep your work.</li><li>Select <b>I understand, never show this warning again</b> to stop the warning in this browser.</li><li>When you close or reload a tab with work that is not saved, the browser asks first.</li></ul></section>
     <section><h3><b>v0.31</b><span>December 2, 2026</span></h3><ul><li>New and optional: select <b>Engine pump capacity</b> to give the page the pump capacity of your engines. The page then finds the engine count again for your pumps, and marks each flow that is above a pump rating.</li><li>New: add or remove a relay engine by hand, below the engine list or with a click on a relay engine.</li><li>New: this list shows one time after each update. Click the version number in the title to see it again.</li><li>With no pump capacity the page works as before. It assumes that each pump can give each flow.</li><li>The page does not check the flow that the water source can give.</li></ul></section>
     <section><h3><b>v0.30</b><span>November 29, 2026</span></h3><ul><li>The page checks each value in a plan file when the file opens. It names each value that was not valid.</li></ul></section>
     <section><h3><b>v0.29</b><span>November 29, 2026</span></h3><ul><li>New backup address search. If the town data has no match, the page asks a second address finder. It uses an answer only when the answer is exact and inside the town line.</li><li>After a failed ground height read, the page shows no result and a Try again button. It does not show old numbers.</li><li>The card prints the cautions in each flow block.</li><li>Clear also removes the pre-plan name and the notes.</li><li>Engine markers do not move on the card preview.</li><li>The card footer is shorter. It says that each PDP is a minimum.</li></ul></section>
   </div>
   <div class="ft"><button type="button" class="btn primary" id="btnNewsClose" autofocus>Close</button></div>
 </dialog>
+<dialog id="nocloud" aria-labelledby="nocloudT">
+  <div class="hd"><h2 id="nocloudT">Nothing is saved online</h2><span>Relay Pumping Pre-plan &middot; New Canaan</span></div>
+  <div class="bd">
+    <p>This page has no account, no database, and no cloud storage. Your pre-plan stays only in this browser tab. <b>When you close or reload the tab, your work is gone.</b></p>
+    <ul><li>To keep a pre-plan, select <b>Save plan file</b>. Your browser saves the file, usually in your Downloads folder. To continue later, select <b>Open plan file</b>.</li><li>To keep a card, select <b>Make card</b>, then <b>Print card</b>. Print it on paper or save it as a PDF.</li><li>Only "My defaults" in Settings stay in this browser.</li></ul>
+    <p class="tip"><b>Recommended:</b> make one folder only for pre-plan files and cards, in the cloud storage that you use (for example OneDrive, Google Drive, iCloud Drive, or Dropbox). Move each file there after you save it. Then you can find it on each device.</p>
+  </div>
+  <div class="ft"><button type="button" class="btn off" id="btnNoCloudOff">I understand, never show this warning again</button><button type="button" class="btn go" id="btnNoCloudOk" autofocus>I understand</button></div>
+</dialog>
 <div id="app">
   <aside id="side">
-    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot <button type="button" id="btnNews" title="What is new">v0.31</button> &middot; Planning aid only. Verify on site.</p></div>
+    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot <button type="button" id="btnNews" title="What is new">v0.32</button> &middot; Planning aid only. Verify on site.</p></div>
       <button type="button" id="btnSettings" aria-label="Settings" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <div id="status">Find the address in step 1.</div>
     <div id="setView">
@@ -1723,7 +1751,12 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     if (state.points.length > 1) { map.fitBounds(routeBounds(), { padding: [60, 60], maxZoom: 19 }); note ? compute(note, 'err') : compute(); }
     else { render(); if (note) setStatus(note, 'err'); else if (!quiet) setStatus('Plan opened. It has no route.'); }
   }
+  // v0.32: the leave guard. The page keeps a copy of the last plan file that it saved or opened. savedAt changes each time, so it is not in the copy.
+  var savedPlan = '';
+  function planKey() { var d = planData(); delete d.savedAt; return JSON.stringify(d); }
+  window.addEventListener('beforeunload', function (e) { if (state.points.length && planKey() !== savedPlan) { e.preventDefault(); e.returnValue = ''; } });
   $('btnSave').onclick = function () {
+    savedPlan = planKey();
     var blob = new Blob([JSON.stringify(planData(), null, 1)], { type: 'application/json' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'Relay Pre-Plan - ' + (state.name || 'unnamed').replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.json';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
@@ -1731,7 +1764,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   $('btnOpen').onclick = function () { $('fileOpen').click(); };
   $('fileOpen').onchange = function () {
     var f = this.files[0]; if (!f) return; var rd = new FileReader();
-    rd.onload = function () { try { loadPlan(JSON.parse(rd.result)); } catch (e) { setStatus('The page could not open that file. ' + e.message, 'err'); } };
+    rd.onload = function () { try { loadPlan(JSON.parse(rd.result)); savedPlan = planKey(); } catch (e) { setStatus('The page could not open that file. ' + e.message, 'err'); } };
     rd.readAsText(f); this.value = '';
   };
   function syncInputs(keepMap) {
@@ -2010,7 +2043,14 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   news.onclose = function () { try { localStorage.setItem(NEWSKEY, '1'); } catch (e) { /* storage is optional */ } };
   var newsSeen = false;
   try { newsSeen = !!localStorage.getItem(NEWSKEY); } catch (e) { /* storage is optional */ }
-  if (!newsSeen) openNews();
+  // v0.32: the warning opens on each page open, until the user selects "never show". The list of updates opens after it, so only one popup shows.
+  var nc = $('nocloud'), NCKEY = 'nc-relay-nocloud-off', ncOff = false;
+  try { ncOff = !!localStorage.getItem(NCKEY); } catch (e) { /* storage is optional */ }
+  $('btnNoCloudOk').onclick = function () { nc.close(); };
+  $('btnNoCloudOff').onclick = function () { try { localStorage.setItem(NCKEY, '1'); } catch (e) { /* storage is optional */ } nc.close(); };
+  nc.onkeydown = function (e) { e.stopPropagation(); }; // Enter on a button must not finish a route
+  nc.onclose = function () { if (!newsSeen) openNews(); };
+  if (!ncOff && nc.showModal) nc.showModal(); else if (!newsSeen) openNews();
   window.__relay = { state: state, map: map, cardFileName: cardFileName, found: function () { return found; }, joinBreaks: joinBreaks };
 })();
 </script>

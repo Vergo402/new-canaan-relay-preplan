@@ -91,7 +91,7 @@ def clear(q):
 def pclick(q):  # v0.31: the pump button is in step 2. Open step 2, then click the button.
     open_sec(q, 'lay'); q.wait_for_timeout(250); q.locator('#btnPumps').click()
 def status(q): return q.inner_text('#status')
-SEEN = "try { localStorage.setItem('nc-relay-seen-%s', '1'); } catch (e) {}" % re.search(r'id="btnNews"[^>]*>([^<]+)<', real).group(1)  # v0.31: the list of updates does not open in the older checks
+SEEN = "try { localStorage.setItem('nc-relay-nocloud-off', '1'); localStorage.setItem('nc-relay-seen-%s', '1'); } catch (e) {}" % re.search(r'id="btnNews"[^>]*>([^<]+)<', real).group(1)  # v0.31: the list of updates does not open in the older checks
 def new_page(b, html, seen=True):
     q = b.new_page(viewport={'width': 1440, 'height': 900})
     if seen: q.add_init_script(SEEN)
@@ -116,7 +116,7 @@ with sync_playwright() as p:
     ok('no district row and no district select', pg.locator('#setDistrict').count() == 0 and pg.locator('#side .sec[data-k=dist]').count() == 0 and 'district' not in pg.inner_text('#side').lower())
     labels = pg.evaluate("[...document.querySelectorAll('#side .sec[data-k] .su')].map(b => b.firstElementChild.innerText.toUpperCase())")
     ok('exactly three setup rows: 1. ADDRESS, 2. WATER SUPPLY, 3. ROUTE', labels == ['1. ADDRESS', '2. WATER SUPPLY', '3. ROUTE'], labels)
-    ok('header subtitle', pg.inner_text('.brand p') == 'New Canaan, CT · Pilot v0.31 · Planning aid only. Verify on site.', pg.inner_text('.brand p'))
+    ok('header subtitle', pg.inner_text('.brand p') == 'New Canaan, CT · Pilot v0.32 · Planning aid only. Verify on site.', pg.inner_text('.brand p'))
     data = json.loads((HERE / 'data' / 'hydrants.json').read_text())
     n_nc, n_dry = sum(1 for h in data if h[3] == 'NC'), sum(1 for h in data if h[3] == 'DRY')
     ok('data: 283 hydrants and 27 dry hydrants', (n_nc, n_dry) == (283, 27), (n_nc, n_dry))
@@ -235,7 +235,7 @@ with sync_playwright() as p:
     ok('a New Canaan plan file opens and the page keeps working', status(q) == 'Plan opened. It has no route.' and q.locator('#setDistrict').count() == 0, status(q))
     q.click('#btnSettings'); q.click('#btnSaveDefaults'); q.wait_for_timeout(200)
     keys = q.evaluate('Object.keys(localStorage)')
-    ok('storage keys start with nc- (the seen mark of the list of updates and the defaults)', sorted(keys) == ['nc-relay-defaults-v1', 'nc-relay-seen-v0.31'], keys)
+    ok('storage keys start with nc- (the seen mark of the list of updates and the defaults)', sorted(keys) == ['nc-relay-defaults-v1', 'nc-relay-nocloud-off', 'nc-relay-seen-v0.32'], keys)
     q.close()
 
     # ---- v0.26 road join: a side road that stops short of the road it meets ----
@@ -403,6 +403,7 @@ with sync_playwright() as p:
     e30 = len(errors)
     def fresh30(w=1440, h=900, touch=False):
         q = b.new_context(viewport={'width':w,'height':h}, has_touch=touch, is_mobile=touch).new_page()
+        q.add_init_script("try { localStorage.setItem('nc-relay-nocloud-off', '1'); } catch (e) {}")  # v0.32: the no-cloud warning does not open in the v0.30 checks
         q.on('pageerror', lambda e: errors.append('PAGEERROR '+str(e))); q.route('**/*', handle); return q
     def go30(q, f=None): q.goto((f or test_html).resolve().as_uri()); q.wait_for_timeout(700)
     OPEN30 = "document.getElementById('news').open"; KEYS30 = "Object.keys(localStorage).filter(k => k.indexOf('seen') >= 0)"
@@ -422,7 +423,7 @@ with sync_playwright() as p:
     ok('v0.30: a seen mark from an older version does not stop the list', n30.evaluate(OPEN30))
     n30.keyboard.press('Escape'); n30.wait_for_timeout(200); n30.reload(); n30.wait_for_timeout(700)
     ok('v0.30: Escape also keeps the seen mark', not n30.evaluate(OPEN30))
-    x30 = fresh30(); x30.add_init_script("Object.defineProperty(window, 'localStorage', { get: function () { throw new Error('blocked'); } })"); go30(x30); bo = x30.evaluate(OPEN30); x30.click('#btnNewsClose'); x30.wait_for_timeout(200)
+    x30 = fresh30(); x30.add_init_script("Object.defineProperty(window, 'localStorage', { get: function () { throw new Error('blocked'); } })"); go30(x30); x30.click('#btnNoCloudOk'); x30.wait_for_timeout(200); bo = x30.evaluate(OPEN30); x30.click('#btnNewsClose'); x30.wait_for_timeout(200)
     ok('v0.30: with blocked storage the list opens, closes, and the page works', bo and not x30.evaluate(OPEN30) and x30.evaluate("!!window.__relay"), bo)
     go30(n30); n30.evaluate("window.__relay.state.drawing = true; window.__relay.state.points = [[41.27,-73.78],[41.271,-73.78]]")
     n30.click('#btnNews'); n30.keyboard.press('Enter'); n30.wait_for_timeout(200)
@@ -729,6 +730,41 @@ with sync_playwright() as p:
     ok('v0.31: the list of updates and the pump panel say nothing about a district', 'district' not in g.text_content('#news').lower() and 'district' not in g.text_content('#pumpPanel').lower())
     ok('v0.31: the New Canaan list of updates ends at v0.29 and has no Westchester water mains section', 'water mains' not in g.text_content('#news').lower(), g.evaluate("[...document.querySelectorAll('#news h3 b')].map(x => x.textContent)"))
     g.close()
+    # ---- v0.32: the warning that the page saves nothing online, and the leave guard ----
+    e32 = len(errors)
+    def fresh32(w=1440, h=900, touch=False, seen=True):
+        q = b.new_context(viewport={'width':w,'height':h}, has_touch=touch, is_mobile=touch).new_page()
+        if seen: q.add_init_script(SEEN.replace("localStorage.setItem('nc-relay-nocloud-off', '1'); ", ''))
+        q.on('pageerror', lambda e: errors.append('PAGEERROR '+str(e))); q.route('**/*', handle); q.goto(test_html.resolve().as_uri()); q.wait_for_timeout(700); return q
+    NC = "document.getElementById('nocloud').open"; NW = "document.getElementById('news').open"
+    w32 = fresh32()
+    ok('v0.32: the warning opens when the page opens, the focus is on I understand, and the list of updates is closed', w32.evaluate(NC) and w32.evaluate("document.activeElement.id")=='btnNoCloudOk' and not w32.evaluate(NW))
+    t32 = w32.inner_text('#nocloud')
+    ok('v0.32: the warning names the save steps and the cloud folder tip', all(x in t32 for x in ('Nothing is saved online', 'Save plan file', 'Open plan file', 'Print card', 'Recommended:', 'OneDrive', 'I understand, never show this warning again')), t32[:120])
+    w32.screenshot(path='out/v32-no-cloud-warning-built.png')
+    w32.emulate_media(media='print'); ok('v0.32: the warning does not print', w32.evaluate("getComputedStyle(document.getElementById('nocloud')).display")=='none'); w32.emulate_media(media='screen')
+    w32.click('#btnNoCloudOk'); w32.wait_for_timeout(200); c32 = (w32.evaluate(NC), w32.evaluate("localStorage.getItem('nc-relay-nocloud-off')"))
+    w32.reload(); w32.wait_for_timeout(700)
+    ok('v0.32: I understand closes the warning, keeps no mark, and the warning opens again after a reload', c32==(False, None) and w32.evaluate(NC), c32)
+    w32.click('#btnNoCloudOff'); w32.wait_for_timeout(200); c32 = (w32.evaluate(NC), w32.evaluate("localStorage.getItem('nc-relay-nocloud-off')"))
+    w32.reload(); w32.wait_for_timeout(700)
+    ok('v0.32: never show closes the warning, keeps one mark, and the warning does not open after a reload', c32==(False, '1') and not w32.evaluate(NC), c32)
+    w32.close()
+    u32 = fresh32(seen=False); o32 = (u32.evaluate(NC), u32.evaluate(NW)); u32.click('#btnNoCloudOk'); u32.wait_for_timeout(200)
+    ok('v0.32: with a new version the list of updates opens only after the warning closes', o32==(True, False) and u32.evaluate(NW), o32)
+    u32.keyboard.press('Escape'); u32.wait_for_timeout(200)
+    BU = "(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; })()"
+    g32 = [u32.evaluate(BU)]
+    u32.evaluate("window.__relay.state.points.push([41.27,-73.78],[41.271,-73.78])"); g32.append(u32.evaluate(BU))
+    with u32.expect_download(): u32.evaluate("document.getElementById('btnSave').onclick()")
+    g32.append(u32.evaluate(BU)); u32.evaluate("window.__relay.state.name = 'Changed'"); g32.append(u32.evaluate(BU))
+    ok('v0.32: the leave guard is off with no route, on with a route, off after Save plan file, and on again after a change', g32==[False, True, False, True], g32)
+    u32.close()
+    m32 = fresh32(390, 700, True)
+    g32 = m32.evaluate("(() => { const d=document.getElementById('nocloud').getBoundingClientRect(); return [...document.querySelectorAll('#nocloud .ft .btn')].map(x => { const r=x.getBoundingClientRect(); return r.left>=d.left && r.right<=d.right && r.bottom<=innerHeight && r.height>=44; }).concat([d.left>=0 && d.right<=innerWidth]); })()")
+    ok('v0.32: on a phone the warning fits the screen and both buttons are in view and 44 px or taller', g32==[True]*3, g32)
+    m32.screenshot(path='out/v32-no-cloud-warning-built-phone.png'); m32.close()
+    ok('no page errors in the v0.32 checks', not [e for e in errors[e32:] if 'Failed to load resource' not in e], errors[e32:][:3])
     ok('no unmocked request', not bad, bad[:3])
     ok('no console error in any page', not errors, errors[:3])
     b.close()
