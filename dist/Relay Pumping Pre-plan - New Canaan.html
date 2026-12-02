@@ -924,19 +924,22 @@ body.card #profile{height:1.47in}
 #cardBody .fl b{display:block;font-size:22px;line-height:1.05;font-weight:700}
 #cardBody .fl span{display:block;font-size:11px;margin-top:1px}
 #cardBody .fl small{display:block;font-size:10px;color:#444;margin-top:6px;line-height:1.3}
-#cardBody .g{display:grid;padding:7px 0 8px}
+#cardBody .g{display:grid;padding:4px 0 4px}
 #cardBody .cw{grid-column:1 / -1;border-top:1px solid #111;padding:3px 10px;font-size:11px;line-height:1.3;color:#111}
 #cardBody .np{padding:10px 14px}
 #cardBody .np b{display:block;font-size:19px;font-weight:700}
 #cardBody .np span{display:block;font-size:12px;margin-top:4px}
-#cardBody .e{grid-row:1;text-align:center;padding:0 2px}
+#cardBody .e{grid-row:1;text-align:center;padding:3px 0;margin:0 1px;border:2px solid transparent;border-radius:3px}
+#cardBody .e.src{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 17%,transparent)}
+#cardBody .e.rel{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 17%,transparent)}
+#cardBody .e.a{border-color:var(--red);background:color-mix(in srgb,var(--red) 17%,transparent)}
 #cardBody .e i{display:block;font-style:normal;font-size:9.5px;letter-spacing:.6px;text-transform:uppercase;color:#444}
 #cardBody .e b{display:block;font-size:19px;line-height:1.15;font-weight:700}
 #cardBody .e b small{font-size:10px;font-weight:600;margin-right:3px}
 #cardBody .e u{display:block;text-decoration:none;font-size:10.5px;color:#444}
 #cardBody .e u.ov{font-weight:700;color:#111}
 #cardBody .e.a b{font-size:13px;line-height:1.7;font-weight:600}
-#cardBody .s{grid-row:2;display:flex;align-items:center;gap:4px;margin-top:6px;font-size:11px;white-space:nowrap;border-left:2px solid #111;height:16px}
+#cardBody .s{grid-row:2;display:flex;align-items:center;gap:4px;margin-top:3px;font-size:11px;white-space:nowrap;border-left:2px solid #111;height:16px}
 #cardBody .s.last{border-right:2px solid #111}
 #cardBody .ln{flex:1;min-width:6px;border-top:2px solid #111}
 #cardBody .hl,#cardBody .hr{flex:none;width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent}
@@ -944,7 +947,7 @@ body.card #profile{height:1.47in}
 #cardBody .hr{border-left:10px solid #111}
 #cardBody .key{font-size:10.5px;color:#444;margin:2px 0 8px}
 #cardBody .foot{margin-top:7px;color:#444;font-size:10px;line-height:1.35}
-/* v0.33: the bottom of the card. The Notes box and the footer are on the left, the QR code is on the right. All marks are black. */
+/* v0.33: the bottom of the card. The Notes box and the footer are on the left, the QR code is on the right. Text and hose marks are black. The engine boxes use the map colours. */
 #cardBody .bot{display:flex;gap:12px;align-items:stretch}
 #cardBody .bl{flex:1;min-width:0;display:flex;flex-direction:column}
 #cardBody .qr{flex:none;width:1.1in;text-align:center;color:#000;font-size:10px;line-height:1.3}
@@ -1016,6 +1019,7 @@ body.card #pumpPanel{display:none}
   <div class="hd"><h2 id="newsT">What is new</h2><span>Relay Pumping Pre-plan &middot; New Canaan</span></div>
   <!-- Each update adds one section at the top. The first version must equal the version in the header. -->
   <div class="ls" tabindex="0" role="group" aria-label="List of updates">
+    <section><h3><b>v0.34</b><span>December 2, 2026</span></h3><ul><li>New: on the card, the source, relay, and attack boxes have the map colours.</li></ul></section>
     <section><h3><b>v0.33</b><span>December 2, 2026</span></h3><ul><li>New: each card has a QR code. Scan it with a phone to open the pre-plan on the page and change it.</li><li>The code holds the route and the settings. It does not hold the notes.</li><li>A route with too many points prints no code. Open the plan file.</li></ul></section>
     <section><h3><b>v0.32</b><span>December 2, 2026</span></h3><ul><li>New: a warning opens when the page opens. The page saves nothing online. Save a plan file or print a card to keep your work.</li><li>Select <b>I understand, never show this warning again</b> to stop the warning in this browser.</li><li>When you close or reload a tab with work that is not saved, the browser asks first.</li></ul></section>
     <section><h3><b>v0.31</b><span>December 2, 2026</span></h3><ul><li>New and optional: select <b>Engine pump capacity</b> to give the page the pump capacity of your engines. The page then finds the engine count again for your pumps, and marks each flow that is above a pump rating.</li><li>New: add or remove a relay engine by hand, below the engine list or with a click on a relay engine.</li><li>New: this list shows one time after each update. Click the version number in the title to see it again.</li><li>With no pump capacity the page works as before. It assumes that each pump can give each flow.</li><li>The page does not check the flow that the water source can give.</li></ul></section>
@@ -1035,7 +1039,7 @@ body.card #pumpPanel{display:none}
 </dialog>
 <div id="app">
   <aside id="side">
-    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot <button type="button" id="btnNews" title="What is new">v0.33</button> &middot; Planning aid only. Verify on site.</p></div>
+    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot <button type="button" id="btnNews" title="What is new">v0.34</button> &middot; Planning aid only. Verify on site.</p></div>
       <button type="button" id="btnSettings" aria-label="Settings" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <div id="status">Find the address in step 1.</div>
     <div id="setView">
@@ -4607,7 +4611,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
       if (n - 1 > CARD_MAX_RELAYS) { h += '<div class="np"><b>Not practical as a relay</b><span>This flow needs ' + (n - 1) + ' relay engines. This card shows a maximum of ' + CARD_MAX_RELAYS + '.</span></div>' + cwH + '</div>'; return; }
       h += '<div class="g" style="grid-template-columns:repeat(' + (2 * n + 2) + ',1fr)">';
       r.segs.forEach(function (g, k) {
-        h += '<div class="e" style="grid-column:' + (2 * k + 1) + '/span 2"><i>' + (k === 0 ? 'Source' : 'Relay ' + k) + '</i><b><small>PDP</small>' + g.pdp + '</b><u>' + (k === 0 ? 'at the source' : 'at ' + fmt(g.at) + ' ft') + '</u>' +
+        h += '<div class="e ' + (k === 0 ? 'src' : 'rel') + '" style="grid-column:' + (2 * k + 1) + '/span 2"><i>' + (k === 0 ? 'Source' : 'Relay ' + k) + '</i><b><small>PDP</small>' + g.pdp + '</b><u>' + (k === 0 ? 'at the source' : 'at ' + fmt(g.at) + ' ft') + '</u>' +
           (g.over ? '<u class="ov">Over limit</u>' : '') + '</div>';
       });
       h += '<div class="e a" style="grid-column:' + (2 * n + 1) + '/span 2"><i>Attack</i><b>Intake ' + Math.round(r.segs[n - 1].intake) + ' PSI</b><u>at ' + fmt(p.h[p.n - 1]) + ' ft</u></div>';

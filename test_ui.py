@@ -116,7 +116,7 @@ with sync_playwright() as p:
     ok('no district row and no district select', pg.locator('#setDistrict').count() == 0 and pg.locator('#side .sec[data-k=dist]').count() == 0 and 'district' not in pg.inner_text('#side').lower())
     labels = pg.evaluate("[...document.querySelectorAll('#side .sec[data-k] .su')].map(b => b.firstElementChild.innerText.toUpperCase())")
     ok('exactly three setup rows: 1. ADDRESS, 2. WATER SUPPLY, 3. ROUTE', labels == ['1. ADDRESS', '2. WATER SUPPLY', '3. ROUTE'], labels)
-    ok('header subtitle', pg.inner_text('.brand p') == 'New Canaan, CT · Pilot v0.33 · Planning aid only. Verify on site.', pg.inner_text('.brand p'))
+    ok('header subtitle', pg.inner_text('.brand p') == 'New Canaan, CT · Pilot v0.34 · Planning aid only. Verify on site.', pg.inner_text('.brand p'))
     data = json.loads((HERE / 'data' / 'hydrants.json').read_text())
     n_nc, n_dry = sum(1 for h in data if h[3] == 'NC'), sum(1 for h in data if h[3] == 'DRY')
     ok('data: 283 hydrants and 27 dry hydrants', (n_nc, n_dry) == (283, 27), (n_nc, n_dry))
@@ -235,7 +235,7 @@ with sync_playwright() as p:
     ok('a New Canaan plan file opens and the page keeps working', status(q) == 'Plan opened. It has no route.' and q.locator('#setDistrict').count() == 0, status(q))
     q.click('#btnSettings'); q.click('#btnSaveDefaults'); q.wait_for_timeout(200)
     keys = q.evaluate('Object.keys(localStorage)')
-    ok('storage keys start with nc- (the seen mark of the list of updates and the defaults)', sorted(keys) == ['nc-relay-defaults-v1', 'nc-relay-nocloud-off', 'nc-relay-seen-v0.33'], keys)
+    ok('storage keys start with nc- (the seen mark of the list of updates and the defaults)', sorted(keys) == ['nc-relay-defaults-v1', 'nc-relay-nocloud-off', 'nc-relay-seen-v0.34'], keys)
     q.close()
 
     # ---- v0.26 road join: a side road that stops short of the road it meets ----
@@ -777,6 +777,9 @@ with sync_playwright() as p:
       return {n:document.querySelectorAll('#cardBody .qr svg').length, w:r.width, h:r.height, cap:cap.textContent, capColor:getComputedStyle(cap).color, fills:[...sv.querySelectorAll('[fill]')].map(e=>e.getAttribute('fill')).join(),
         right:r.left>=n.right && r.left>=f.right, below:f.top>=n.bottom, capAlign:getComputedStyle(cap).textAlign}; })()""")
     ok('v0.33: the card has one QR code, 1.1 in square, black on white, right of the Notes box and the footer', g33['n']==1 and abs(g33['w']-105.6)<1 and abs(g33['h']-105.6)<1 and g33['fills']=='#fff,#000' and g33['right'] and g33['below'], g33)
+    c34 = q33.evaluate("(() => { const f = s => { const e = document.querySelector('#cardBody ' + s), c = getComputedStyle(e); return [c.borderTopColor, c.backgroundColor]; }; return {src:f('.e.src'), rel:f('.e.rel'), a:f('.e.a')}; })()")
+    ok('v0.34: the card engine boxes take the map colours (source blue, relay amber, attack red)', c34['src'][0]=='rgb(31, 95, 168)' and c34['rel'][0]=='rgb(201, 122, 0)' and c34['a'][0]=='rgb(179, 38, 30)', c34)
+    ok('v0.34: each card engine box has a tint, not a clear background', all(c34[k][1]!='rgba(0, 0, 0, 0)' for k in c34), c34)
     ok('v0.33: the QR caption reads "Scan to open this pre-plan", centred, black', g33['cap']=='Scan to open this pre-plan' and g33['capAlign']=='center' and g33['capColor']=='rgb(0, 0, 0)', g33)
     PD33 = "(() => { const st=window.__relay.state; return {name:st.name,sourceType:st.sourceType,sourceHydrant:st.sourceHydrant,points:st.points,flow:st.flow,settings:st.settings,manual:st.manual,pumps:st.pumps,addr:window.__relay.found()}; })()"
     same33 = q33.evaluate("""(() => { const st=window.__relay.state; const d=""" + PD33 + """;

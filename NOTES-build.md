@@ -1,6 +1,6 @@
 # New Canaan build notes
 
-Files: src/calculator.html (fork, v0.33), fetch_data.py, data/hydrants.json (283 NC + 27 DRY), data/boundary.geojson (id NC), build.py (calls ../build.py unchanged with an empty town file), test_ui.py (211 checks), dist/Relay Pumping Pre-plan - New Canaan.html.
+Files: src/calculator.html (fork, v0.34), fetch_data.py, data/hydrants.json (283 NC + 27 DRY), data/boundary.geojson (id NC), build.py (calls ../build.py unchanged with an empty town file), test_ui.py (211 checks), dist/Relay Pumping Pre-plan - New Canaan.html.
 Diff vs src/calculator.html: see the scratchpad file nc-src.diff (+75 / -82 lines). The `core` script is byte-identical.
 
 ## Decisions
@@ -154,3 +154,11 @@ ALL PASS
 - `node ../tests/test_core.js` on the built page: 100 of 100 PASS (the 10 new checks are the card code checks).
 - SHA-256 of the build: `70adc44d5eeab4f9de7e922dd090e9872f66056cae8efa9854052f351d480dc6`.
 - Not done: no scan with a real phone, and no live run on the published page.
+
+## v0.34 port of the Westchester v0.34 (2026-12-02)
+- Ported from the Westchester commit `b0b1412` (Alex asked for it): on the card, each engine box has the colour of its map marker, a 2 px outline and a 17% fill. The source is blue, a relay is amber, and the attack engine is red. The text and the hose marks stay black.
+- The box padding is 3 px and the row spacing is smaller, so the card is not higher than in v0.33.
+- `test_ui.py`: 2 new checks (the three outline colours, a fill on each box). The version texts changed. 213 of 213 PASS.
+- The user guide shows the box colours and says pilot v0.34.
+- SHA-256 of the build: `547adc9bea8a2540aebf59333a719592d43ec58d4bb4dd87a47cf75994f07e3b`.
+- Not done: no print or photocopy check on paper.
