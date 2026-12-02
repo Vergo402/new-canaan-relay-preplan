@@ -9,13 +9,14 @@
 :root{
   --ink:#1c2126; --muted:#5d6670; --line:#d9dee3; --bg:#f4f6f8; --panel:#ffffff;
   --red:#b3261e; --red-soft:#fbeceb; --blue:#1f5fa8; --amber:#c97a00; --amber-soft:#fff5e0; --green:#22723a; --green-soft:#e8f5ec;
-  --hose:#ffd21f;
+  --hose:#ffd21f; --blue-soft:#e6f1fb;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
 button,input,select{font:inherit;color:inherit}
-#app{display:grid;grid-template-columns:400px 1fr;height:100vh}
+#app{display:grid;grid-template-columns:400px auto 1fr;height:100vh}
+#side{grid-column:1}#right{grid-column:3}
 #side{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;overflow-x:hidden;padding:0 0 24px}
 #right{display:flex;flex-direction:column;min-width:0;height:100vh}
 #main{display:grid;grid-template-rows:1fr 216px;flex:1;min-height:0}
@@ -29,6 +30,24 @@ button,input,select{font:inherit;color:inherit}
 .brand{background:var(--ink);color:#fff;padding:13px 12px 13px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
 .brand h1{font-size:17px;margin:0;letter-spacing:.2px}
 .brand p{margin:2px 0 0;font-size:12px;color:#c5ccd3}
+#btnNews{border:0;background:none;color:inherit;padding:8px 4px;margin:-8px -4px;text-decoration:underline;cursor:pointer}
+#btnNews:hover{color:#fff}
+/* v0.30: the list of updates. The list scrolls. The title and Close stay in view. */
+#news{width:calc(100% - 24px);max-width:520px;max-height:calc(100% - 24px);padding:0;border:0;border-radius:8px;background:var(--panel);color:var(--ink);overflow:hidden}
+#news[open]{display:flex;flex-direction:column}
+#news::backdrop{background:rgba(28,33,38,.6)}
+#news .hd{background:var(--ink);color:#fff;padding:13px 18px}
+#news h2{font-size:17px;margin:0}
+#news .hd span{font-size:12px;color:#c5ccd3}
+#news .ls{overflow-y:auto;min-height:0}
+#news section{padding:12px 18px;border-bottom:1px solid var(--line)}
+#news h3{margin:0 0 4px;font-size:15px;display:flex;gap:8px;align-items:center}
+#news h3 span{margin-left:auto;font-size:12px;font-weight:400;color:var(--muted)}
+#news section:first-child h3 b::after{content:"Now";margin-left:8px;font-size:11px;background:var(--green-soft);color:var(--green);border-radius:10px;padding:1px 8px;vertical-align:1px}
+#news ul{margin:0;padding-left:18px}
+#news li{margin-bottom:2px}
+#news .ft{padding:12px 18px;text-align:right}
+#news .ft .btn{min-height:44px;padding:9px 22px}
 .sec{padding:14px 18px 4px;border-bottom:1px solid var(--line)}
 .sec:last-child{border-bottom:0}
 .sec h2{font-size:11px;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);margin:0 0 8px}
@@ -68,7 +87,7 @@ table.lay1 td{white-space:nowrap}
 .note{font-size:12.5px;color:var(--muted);margin:6px 0 10px}
 .steps{margin:0 0 10px;padding-left:20px;color:var(--ink)}
 .steps li{margin-bottom:3px}
-#status{font-size:13px;border-radius:6px;padding:8px 10px;margin:10px 18px;background:#eef3f9;color:#1d3f66}
+#status{font-size:13px;padding:10px 18px;background:#eef3f9;color:#1d3f66;border-bottom:1px solid var(--line)}
 #status:empty{display:none}
 #status.err{background:var(--red-soft);color:#7c1a14}
 #status.busy{background:var(--amber-soft);color:#6b4300}
@@ -87,14 +106,14 @@ table.lay1 td{white-space:nowrap}
 .en .pd b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
 .en .pd span{display:block;font-size:10.5px;letter-spacing:.6px;color:var(--muted);margin-top:2px}
 /* setup lines: always shown. One section is open at a time. */
-.su{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:8px;align-items:center;width:calc(100% + 36px);margin:0 -18px;padding:9px 18px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
-.su i{font-style:normal;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+.su{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:8px;align-items:center;width:calc(100% + 36px);margin:0 -18px;padding:9px 18px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.su i{font-style:normal;font-size:11px;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;color:var(--muted)}
 .su span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .su u{text-decoration:none;color:var(--blue);font-size:12.5px;font-weight:600}
 .su.req{background:var(--red-soft)}
 .su.req span,.su.req u{color:var(--red);font-weight:600}
 /* a circle or a check at the start of each row. A step that is not done is red (v0.21: all four are required). */
-.su{grid-template-columns:18px 74px minmax(0,1fr) auto;padding:10px 18px;transition:background 160ms,color 160ms}
+.su{grid-template-columns:18px 104px minmax(0,1fr) auto;padding:10px 18px;transition:background 160ms,color 160ms}
 .su:hover{background:var(--bg)}
 .su::before{content:"";width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:2px solid #aab3bc}
 .su.ok::before{border:0;background:var(--green);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;border-radius:0}
@@ -249,6 +268,7 @@ body.card #profile{height:1.47in}
 #cardBody .notes{border:1px solid #9aa3ab;padding:5px 7px;min-height:.45in}
 #cardBody.tight .notes{min-height:0}
 @media print{
+  #news{display:none!important}
   @page{size:letter portrait;margin:.45in}
   body.card{background:#fff}
   body.card #cardBar{display:none}
@@ -256,21 +276,72 @@ body.card #profile{height:1.47in}
   .leaflet-control-zoom,.leaflet-control-layers,.ud,.lgd{display:none!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* v0.31: the pump capacity panel. It sits between the side bar and the map. It takes no space when it is hidden. */
+#pumpPanel{grid-column:2;grid-row:1;width:270px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:0 14px 20px}
+#pumpPanel[hidden]{display:none}
+#pumpPanel .ph{display:flex;align-items:center;justify-content:space-between;padding:12px 0 8px;border-bottom:1px solid var(--line);margin-bottom:8px}
+#pumpPanel .ph b{font-size:14px}
+#pumpPanel .hint{margin:8px 0 0}
+#pumpPanel h3{font-size:13px;margin:12px 0 0}
+#pumpPanel label.f{margin:8px 0 2px}
+#pumpPanel select{width:100%;min-height:32px}
+.pdg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px}
+.pdg div{text-align:center;position:relative;padding:0 3px}
+.pdg div:not(:last-child)::after{content:"";position:absolute;top:13px;left:calc(50% + 14px);right:calc(-50% + 14px);border-top:2px solid #8a94a0}
+.pdg i{display:flex;width:26px;height:26px;border-radius:50%;margin:0 auto 4px;align-items:center;justify-content:center;font-style:normal;font-weight:600;font-size:11px;background:var(--bg);border:1px solid var(--line)}
+.pdg span{display:block;font-size:11px;color:var(--muted)}
+#btnPumps{display:block;width:100%;margin:14px 0 7px;padding:4px 11px;text-align:left;background:var(--blue-soft);border-color:var(--blue);color:#0c447c}
+#btnPumps:hover,#btnAddRelay:hover{background:#d6e8f8}
+/* v0.31: one line below the flow table counts the cautions for the selected flow */
+.csum{display:block;width:100%;margin:8px 0 2px;padding:7px 10px;border:1px solid var(--red);border-radius:6px;background:var(--red-soft);color:#8a1c16;font-size:12px;font-weight:600;text-align:left;cursor:pointer}
+.csum:hover{background:#f6dcda}
+/* v0.31: add and remove a relay engine by hand */
+#btnAddRelay{display:block;width:100%;margin:8px 0 6px;font-weight:600;background:var(--blue-soft);border-color:var(--blue);color:#0c447c}
+#results .hint{margin:0 0 10px}
+.en.hasrm{grid-template-columns:30px minmax(0,1fr) auto auto}
+.pm{display:block;font-size:12px;font-weight:600}
+.pm.ok,.pl.ok{color:var(--green)}
+.pm.bad,.pl.bad{color:var(--red)}
+.pm.no,.pl.no{color:var(--muted);font-weight:400}
+.en small.pl{display:block}
+body.card #pumpPanel{display:none}
 @media (max-width:900px){
   #app{grid-template-columns:1fr;height:auto}
+  #side,#right{grid-column:auto}
+  #pumpPanel{position:fixed;inset:0;width:auto;z-index:3000;border-right:0}
   #right{height:auto}
   #main{grid-template-rows:60vh 216px}
   #side{border-right:0;border-bottom:1px solid var(--line)}
+}
+/* v0.31: on a phone screen the card preview bar wraps, so Print and Back stay on the screen. The card keeps its paper size and moves sideways inside the page.
+   Screen only: a letter page is 816 px wide, so a rule without "screen" also changes the print. */
+@media screen and (max-width:900px){
+  body.card #cardBar{flex-wrap:wrap;row-gap:6px}
+  body.card #cardBar>b{flex:1 0 100%}
+  body.card #cardBar>span:not(.cm){display:none}
+  body.card #app{overflow-x:auto}
+  body.card #right{margin-top:132px}
 }
 </style>
 </head>
 <body>
 <div id="cardBar"><b>Card preview</b><span></span><span class="cm">Map shows</span><div class="seg" id="cardFlows" role="group" aria-label="Flow on the card map"><button type="button" data-q="500">500 GPM</button><button type="button" data-q="1250">1,250 GPM</button><button type="button" data-q="2000">2,000 GPM</button></div>
   <button class="btn" id="btnPrint">Print card</button><button class="btn" id="btnBack">Back to planner</button></div>
+<dialog id="news" aria-labelledby="newsT">
+  <div class="hd"><h2 id="newsT">What is new</h2><span>Relay Pumping Pre-plan &middot; New Canaan</span></div>
+  <!-- Each update adds one section at the top. The first version must equal the version in the header. -->
+  <div class="ls" tabindex="0" role="group" aria-label="List of updates">
+    <section><h3><b>v0.31</b><span>December 2, 2026</span></h3><ul><li>New and optional: select <b>Engine pump capacity</b> to give the page the pump capacity of your engines. The page then finds the engine count again for your pumps, and marks each flow that is above a pump rating.</li><li>New: add or remove a relay engine by hand, below the engine list or with a click on a relay engine.</li><li>New: this list shows one time after each update. Click the version number in the title to see it again.</li><li>With no pump capacity the page works as before. It assumes that each pump can give each flow.</li><li>The page does not check the flow that the water source can give.</li></ul></section>
+    <section><h3><b>v0.30</b><span>November 29, 2026</span></h3><ul><li>The page checks each value in a plan file when the file opens. It names each value that was not valid.</li></ul></section>
+    <section><h3><b>v0.29</b><span>November 29, 2026</span></h3><ul><li>New backup address search. If the town data has no match, the page asks a second address finder. It uses an answer only when the answer is exact and inside the town line.</li><li>After a failed ground height read, the page shows no result and a Try again button. It does not show old numbers.</li><li>The card prints the cautions in each flow block.</li><li>Clear also removes the pre-plan name and the notes.</li><li>Engine markers do not move on the card preview.</li><li>The card footer is shorter. It says that each PDP is a minimum.</li></ul></section>
+  </div>
+  <div class="ft"><button type="button" class="btn primary" id="btnNewsClose" autofocus>Close</button></div>
+</dialog>
 <div id="app">
   <aside id="side">
-    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot v0.30 &middot; Planning aid only. Verify on site.</p></div>
+    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot <button type="button" id="btnNews" title="What is new">v0.31</button> &middot; Planning aid only. Verify on site.</p></div>
       <button type="button" id="btnSettings" aria-label="Settings" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <div id="status">Find the address in step 1.</div>
     <div id="setView">
       <div class="bk"><button type="button" id="btnSettingsBack">&larr; Back to the plan</button><span>Settings</span></div>
       <div class="sec">
@@ -312,6 +383,12 @@ body.card #profile{height:1.47in}
         <li>Forward lay: each engine starts at the source end of its section and lays hose to its position.</li>
         <li>Ground heights: USGS 3DEP LiDAR, 1 metre grid, read every 25 ft.</li>
         <li>Hydrants and dry hydrants: Town of New Canaan GIS (Tighe &amp; Bond), survey 2005. The data has no flow values.</li>
+        <li>Pump capacity: optional. With no pump capacity the page makes no check and assumes that each pump can give each flow.</li>
+        <li>With a pump capacity (750 to 2,500 GPM), the page uses the NFPA 1901 rating points: 100% of the rating to 165 PSI net pump pressure, 70% at 200 PSI, 50% at 250 PSI. Between the points the page uses a straight line. The line is a rule of this page.</li>
+        <li>Net pump pressure: the PDP minus the intake pressure. At a water source that is not a hydrant, the page uses the PDP. The draft height is not included.</li>
+        <li>With a pump capacity, the page holds each PDP at a value where the pump gives the flow. It adds relay engines when necessary. The pump limit rounds down to 5 PSI.</li>
+        <li>A flow above a pump rating gets a caution. More relay engines do not help, because each engine passes all of the water. The attack engine has this check only.</li>
+        <li>The pump check is for the PDP shown. A higher PDP lowers the pump capacity.</li>
         <li>Not included: the flow the water source can give, appliance loss, and attack line pressures.</li>
       </ul>
       </div>
@@ -321,13 +398,14 @@ body.card #profile{height:1.47in}
       <button type="button" class="su" aria-expanded="false"><i>1. Address</i><span></span><u>Change</u></button>
       <div class="bd"><div>
       <form class="row" id="geoForm"><input type="text" id="geoText" placeholder="Street address" aria-label="Address" style="flex:3"><button class="btn" type="submit">Go</button></form>
-      <label class="f">Plan name<input type="text" id="planName" placeholder="Example: 123 Hilltop Rd, long driveway"></label>
+      <label class="f">Pre-Plan Name<input type="text" id="planName" placeholder="Example: 123 Hilltop Rd, long driveway"></label>
       </div></div>
     </div>
 
     <div class="sec" data-k="lay">
-      <button type="button" class="su" aria-expanded="false"><i>2. Lay</i><span></span><u>Change</u></button>
+      <button type="button" class="su" aria-expanded="false"><i>2. Water Supply</i><span></span><u>Change</u></button>
       <div class="bd"><div>
+      <button type="button" class="btn" id="btnPumps" aria-expanded="false" aria-controls="pumpPanel">Engine pump capacity &rsaquo;</button>
       <label class="f">Water source type<select id="sourceType"><option value="">Select the type</option><option>Hydrant</option><option>Draft site</option><option>Tanker dump site</option><option>Other</option></select></label>
       <div class="hint" style="margin:0 0 4px">Supply line lay</div>
       <div class="seg" role="group" aria-label="Supply line lay"><button type="button" id="layRev">Reverse lay</button><button type="button" id="layFwd">Forward lay</button></div>
@@ -361,7 +439,7 @@ body.card #profile{height:1.47in}
         <button class="btn" id="btnFinish" disabled>Finish</button>
         <button class="btn" id="btnClear" disabled>Clear</button>
       </div>
-      <div class="cf" id="clearBox" role="group" aria-label="Clear the route?" hidden><b>Clear the route?</b> The plan name and the notes go too. The settings go back to your defaults.
+      <div class="cf" id="clearBox" role="group" aria-label="Clear the route?" hidden><b>Clear the route?</b> The pre-plan name and the notes go too. The settings go back to your defaults. The pump capacity goes too.
         <div class="row"><button class="btn primary" id="btnClearYes">Clear route</button><button class="btn" id="btnClearNo">Keep route</button></div>
       </div>
       <ol class="steps" id="steps"></ol>
@@ -369,7 +447,6 @@ body.card #profile{height:1.47in}
       <label class="hint" style="display:block;margin:0 0 10px"><input type="checkbox" id="showHandles" checked> Show edit handles</label>
       </div></div>
     </div>
-    <div id="status">Find the address in step 1.</div>
 
     <div class="sec">
       <h2>4. Read the result</h2>
@@ -386,6 +463,23 @@ body.card #profile{height:1.47in}
       <input type="file" id="fileOpen" accept=".json,application/json" hidden>
       <label class="f">Notes for the card<input type="text" id="planNotes" placeholder="Example: gate code, turnaround, low wires"></label>
     </div>
+  </aside>
+
+  <aside id="pumpPanel" aria-label="Your pumps" hidden>
+    <div class="ph"><b>Your pumps</b><button type="button" class="btn small" id="btnPumpsClose" aria-label="Close">Close &times;</button></div>
+    <p class="hint">Optional. "Not known" means no check. The page then assumes that the pump can give each flow.</p>
+    <h3>Pump capacity of each engine (GPM)</h3>
+    <label class="f" for="pumpAll">All engines</label><select id="pumpAll"></select>
+    <p class="hint">Or set a different engine. Water moves left to right.</p>
+    <div class="pdg">
+      <div><i aria-hidden="true">S</i><select id="pumpS" aria-label="Source engine pump capacity"></select><span>Source</span></div>
+      <div><i aria-hidden="true">R</i><select id="pumpR" aria-label="All relay engines pump capacity"></select><span>All relays</span></div>
+      <div><i aria-hidden="true">A</i><select id="pumpA" aria-label="Attack engine pump capacity"></select><span>Attack</span></div>
+    </div>
+    <p class="hint">The page keeps each PDP low enough for the pump to give the flow. It adds relay engines when necessary.</p>
+    <p class="hint">A flow above a pump rating gets a caution. More relay engines do not help there.</p>
+    <p class="hint">The page does not check the water source.</p>
+    <button type="button" class="btn small" id="btnPumpsClear" style="margin-top:12px">Remove this data</button>
   </aside>
 
   <div id="right">
@@ -474,6 +568,7 @@ var RelayCore = (function () {
   function need(p, a, t, q, atIntake) { return (atIntake ? q.residual : q.lineMin) + q.fl * (p.h[t] - p.h[a]) + q.ep * (p.z[t] - p.z[a]); }
   // farthest point a pump at index a can feed with discharge pressure P
   function reach(p, a, P, q) {
+    P = Math.min(P, a === 0 ? q.capS : q.capR); // v0.31: the pump of this engine can hold its PDP lower
     var best = a;
     for (var t = a + 1; t < p.n; t++) {
       if (q.maxSeg && p.h[t] - p.h[a] > q.maxSeg + 1e-6) break; // one engine lays each section
@@ -530,6 +625,9 @@ var RelayCore = (function () {
   function solve(p, o, manual) {
     var fl100 = flPer100(o.hose, o.gpm);
     var q = { fl: fl100 / 100, ep: EP, cap: o.cap, residual: o.residual, lineMin: LINE_MIN, ldhMax: hoseMax(o.hose), minPdp: MIN_PDP, maxSeg: o.maxSeg || 0 };
+    // v0.31: with a pump capacity, the automatic layout holds each PDP at a value where the pump gives the flow. It adds relay engines when necessary.
+    var pm = o.pumps || {}, sIn = o.srcIntake == null ? o.residual : o.srcIntake;
+    q.capS = pumpCap(o.cap, pm.s || pm.all, o.gpm, sIn); q.capR = pumpCap(o.cap, pm.r || pm.all, o.gpm, o.residual);
     var relays, auto = true, placed = true;
     if (Array.isArray(manual)) {
       relays = manual.filter(function (i, k, arr) { return i > 0 && i < p.n - 1 && arr.indexOf(i) === k; }).sort(function (x, y) { return x - y; });
@@ -539,6 +637,41 @@ var RelayCore = (function () {
     return { gpm: o.gpm, fl100: fl100, relays: relays, auto: auto, placed: placed, segs: ev.segs, line: ev.line, maxPdp: ev.maxPdp,
       over: ev.over, overLdh: ev.overLdh, overHose: ev.overHose, peak: ev.peak, peakAt: ev.peakAt,
       frictionAll: q.fl * p.h[p.n - 1], climbAll: EP * (p.z[p.n - 1] - p.z[0]) };
+  }
+
+  /* pump capacity (v0.31). The data is optional: with no rating the page makes no check and the result does not change.
+     NFPA 1901 rating points for a pump of 750 to 2,500 GPM: 100% of the rating to 165 PSI net, 70% at 200 PSI, 50% at 250 PSI.
+     Between the points the page uses a straight line. The line is a page rule (owner decision, 2026-11-30). It is not a published rule. */
+  var PUMP_RATINGS = [750, 1000, 1250, 1500, 1750, 2000, 2250, 2500];
+  // the part of the rating that a pump gives at a net pump pressure. Above 250 PSI there is no rating point: the page keeps 50%.
+  // the highest net pump pressure at which a pump still gives the part f of its rating: the reverse of pumpFrac. No limit at 50% or less.
+  function pumpNetMax(f) { return f >= 1 ? 165 : f >= 0.7 ? 165 + 35 * (1 - f) / 0.3 : f > 0.5 ? 200 + 50 * (0.7 - f) / 0.2 : Infinity; }
+  // the PDP limit of one engine: the maximum PDP setting, or lower when its pump needs it. The pump limit rounds down to 5 PSI.
+  // No rating, or a flow above the rating, gives the setting: more relay engines cannot fix a flow above the rating.
+  function pumpCap(cap, rating, gpm, intake) {
+    if (!rating || gpm > rating) return cap;
+    return Math.min(cap, Math.floor((pumpNetMax(gpm / rating) + intake + 1e-6) / 5) * 5);
+  }
+  function pumpFrac(net) { return net <= 165 ? 1 : net <= 200 ? 1 - 0.3 * (net - 165) / 35 : net <= 250 ? 0.7 - 0.2 * (net - 200) / 50 : 0.5; }
+  // r: a solve result. pumps: {all, s, r, a}, GPM ratings, 0 or empty = not known. s = source engine, r = each relay engine, a = attack engine; each falls back to all.
+  // intake: PSI at each relay engine intake. srcIntake: PSI at the source engine intake. Net pump pressure = PDP - intake.
+  // The check is true only at the PDP in the result: a higher PDP gives a higher net pressure and a lower capacity.
+  // An automatic layout is over only when a flow is above a rating. A layout moved by hand can also be over from a high PDP.
+  // The attack engine has one check: the flow is not above its rating. cap is rounded down to 10 GPM.
+  function pumpCheck(r, pumps, intake, srcIntake) {
+    pumps = pumps || {};
+    var known = 0, over = false;
+    var engines = r.segs.map(function (g, i) {
+      var rating = (i === 0 ? pumps.s : pumps.r) || pumps.all || 0, net = g.pdp - (i === 0 ? srcIntake : intake);
+      if (!rating) return { rating: 0, net: net, cap: 0, over: false, above: false };
+      var c = rating * pumpFrac(net), o = c < r.gpm - 1e-6;
+      known++; if (o) over = true;
+      return { rating: rating, net: net, cap: Math.floor((c + 1e-6) / 10) * 10, over: o, above: rating < r.gpm }; // above: the flow is above the rating
+    });
+    var ar = pumps.a || pumps.all || 0, attack = { rating: ar, over: !!ar && ar < r.gpm };
+    if (ar) known++; if (attack.over) over = true;
+    return { engines: engines, attack: attack, known: known, all: known === engines.length + 1, over: over,
+      above: attack.over || engines.some(function (e) { return e.above; }) };
   }
 
   /* road draft: geometry and shortest path on the road lines */
@@ -712,7 +845,7 @@ var RelayCore = (function () {
     var shortDrive = A.ft < SHORT_DRIVE_FT;
     return { points: [{ lat: h[1], lng: h[0] }].concat(simplify(road, o.tolFt || 8), shortDrive ? [] : [{ lat: addr.lat, lng: addr.lng }]), hydrant: h, roadFt: best.d, streets: streets, shortDrive: shortDrive };
   }
-  return { flPer100: flPer100, distFt: distFt, routeFt: routeFt, densify: densify, buildProfile: buildProfile, stats: stats, solve: solve,
+  return { flPer100: flPer100, distFt: distFt, routeFt: routeFt, densify: densify, buildProfile: buildProfile, stats: stats, solve: solve, pumpFrac: pumpFrac, pumpNetMax: pumpNetMax, pumpCap: pumpCap, pumpCheck: pumpCheck, PUMP_RATINGS: PUMP_RATINGS,
     nearestOnPaths: nearestOnPaths, drivewayLine: drivewayLine, simplify: simplify, pointInPolygon: pointInPolygon, draftRoute: draftRoute,
     EP: EP, LINE_MIN: LINE_MIN, LDH_MAX: LDH_MAX, HOSE_MAX: HOSE_MAX, hoseMax: hoseMax, SHORT_DRIVE_FT: SHORT_DRIVE_FT, MAX_DRAFT_FT: MAX_DRAFT_FT, DRIVE_MAX_FT: DRIVE_MAX_FT };
 })();
@@ -738,7 +871,8 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
       steps: ['Select <b>Manually draw route</b>.', 'Click the water source first. A click near a hydrant snaps to it.', 'Click along the hose path. Follow the driveway.', 'Click the attack engine position last. Select <b>Finish</b>.'] }
   };
   var state = { name: '', notes: '', sourceType: '', points: [], drawing: false, flow: 750, samples: null, elevFt: null,
-    profile: null, results: {}, manual: {}, sourceHydrant: null, draft: false, stale: false, failed: false, settings: Object.assign({}, DEFAULTS) };
+    profile: null, results: {}, manual: {}, sourceHydrant: null, draft: false, stale: false, failed: false, settings: Object.assign({}, DEFAULTS),
+    pumps: { all: 0, s: 0, r: 0, a: 0 } }; // v0.31: pump capacity in GPM, 0 = not known. Plan data, not a default.
   // stale: the route changed and its result is not in yet. failed: the ground height read for it failed. A stale result is never shown (v0.29).
   var district = JSON.parse($('district-data').textContent).features[0], hIn = []; // the town line. hIn[i]: is hydrant i inside it
   var hydrants = JSON.parse($('hydrant-data').textContent); // [lng, lat, number, district]
@@ -1055,7 +1189,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   function need(withLay) {
     var m = !withLay ? null : !state.sourceType ? ['lay', 'sourceType', 'Select the water source type in step 2.'] :
       !state.settings.lay ? ['lay', 'layRev', 'Select Reverse lay or Forward lay in step 2.'] :
-      !(state.name || found) ? ['addr', 'geoText', 'Find the address in step 1 first. With no match, type a plan name.'] : null;
+      !(state.name || found) ? ['addr', 'geoText', 'Find the address in step 1 first. With no match, type a pre-plan name.'] : null;
     if (!m) return false;
     fold.open = m[0]; renderFold(); $(m[1]).focus(); setStatus(m[2], 'err'); return true;
   }
@@ -1074,6 +1208,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     state.stale = state.failed = false; computeToken++; // a late ground height answer does not bring the old route back
     state.name = state.notes = autoName = ''; // a new plan: the old name must not go on the next card
     state.settings.lay = null; // no default lay: select it for each new route
+    state.pumps = { all: 0, s: 0, r: 0, a: 0 }; // v0.31
     state.sourceType = ''; awaitSrc = false; found = null; if (geoMarker) { map.removeLayer(geoMarker); geoMarker = null; }
     fold.open = null;
     useDefaults(false); // and with the defaults
@@ -1149,7 +1284,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     var s = state.settings;
     state.profile = RelayCore.buildProfile(state.samples, state.elevFt, s.slack / 100);
     state.results = {};
-    FLOWS.forEach(function (q) { state.results[q] = RelayCore.solve(state.profile, { gpm: q, hose: s.hose, cap: s.cap, residual: s.residual, maxSeg: s.hosePerEngine }, state.manual[q]); });
+    FLOWS.forEach(function (q) { state.results[q] = RelayCore.solve(state.profile, { gpm: q, hose: s.hose, cap: s.cap, residual: s.residual, maxSeg: s.hosePerEngine, pumps: state.pumps, srcIntake: srcIntake() }, state.manual[q]); });
     render();
   }
 
@@ -1159,17 +1294,38 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     if (r.relays.length === 0) return '<span class="pill ok">Source engine alone</span>';
     return '<span class="pill relay">' + r.relays.length + ' relay engine' + (r.relays.length > 1 ? 's' : '') + '</span>';
   }
+  // v0.31: the pump check for one flow. The source engine intake is the hydrant residual only when the source is a hydrant.
+  var PUMP_ID = { all: 'pumpAll', s: 'pumpS', r: 'pumpR', a: 'pumpA' };
+  function srcIntake() { return state.sourceType === 'Hydrant' ? state.settings.residual : 0; }
+  function pumpChk(r) { return RelayCore.pumpCheck(r, state.pumps, state.settings.residual, srcIntake()); }
+  // v0.31: the pump capacity as one short phrase for the card footer, or '' with no pump data
+  function pumpText() {
+    var u = state.pumps, t = [];
+    if (u.all) t.push('all engines ' + fmt(u.all) + ' GPM');
+    [['s', 'source'], ['r', 'relays'], ['a', 'attack']].forEach(function (x) { if (u[x[0]] && u[x[0]] !== u.all) t.push(x[1] + ' ' + fmt(u[x[0]]) + ' GPM'); });
+    return t.join(', ');
+  }
+  function pumpMark(r) {
+    var k = pumpChk(r); if (!k.known) return '';
+    if (k.over) return '<span class="pm bad">Over pump capacity</span>';
+    return '<span class="pm ok">' + (k.all ? 'Pumps OK' : 'Some pumps OK') + '</span><span class="pm no">source not checked</span>';
+  }
   function engName(i, total) { return i === 0 ? 'Source' : 'Relay ' + i; }
   function engineRows(r) {
-    function row(cls, mark, name, line, big, label, over) {
-      return '<div class="en"><span class="eng ' + cls + '">' + mark + '</span><div><b>' + name + '</b><small>' + line + '</small></div>' +
+    function row(cls, mark, name, line, big, label, over, pl, rm) {
+      return '<div class="en' + (rm ? ' hasrm' : '') + '"><span class="eng ' + cls + '">' + mark + '</span><div><b>' + name + '</b><small>' + line + '</small>' + (pl || '') + '</div>' + (rm || '') +
         '<div class="pd"><b' + (label === 'INTAKE' ? ' class="in"' : '') + (over ? ' style="color:var(--red)"' : '') + '>' + big + '</b><span>' + label + '</span></div></div>';
     }
+    var card = document.body.classList.contains('card'), pk = pumpChk(r), pl = function (c, t) { return '<small class="pl ' + c + '">' + t + '</small>'; }; // v0.31: one more line for each engine, only with pump data
     var rows = r.segs.map(function (g, i) {
-      return row(i === 0 ? 'S' : 'R', i === 0 ? 'S' : 'R' + i, engName(i), (i === 0 ? 'at the source' : 'at ' + fmt(g.at) + ' ft') + ' &middot; lays ' + fmt(up100(g.hose)) + ' ft &middot; climb ' + sign(g.climb) + ' ft', g.pdp, 'PDP', g.over);
+      var e = pk.engines[i];
+      return row(i === 0 ? 'S' : 'R', i === 0 ? 'S' : 'R' + i, engName(i), (i === 0 ? 'at the source' : 'at ' + fmt(g.at) + ' ft') + ' &middot; lays ' + fmt(up100(g.hose)) + ' ft &middot; climb ' + sign(g.climb) + ' ft', g.pdp, 'PDP', g.over,
+        !pk.known ? '' : e.over ? pl('bad', 'At this PDP (' + e.net + ' PSI net) the pump capacity is about ' + fmt(e.cap) + ' GPM') : e.rating ? pl('ok', fmt(e.rating) + ' GPM pump, OK at this PDP') : pl('no', 'no pump data'),
+        i === 0 || card ? '' : '<button type="button" class="btn small rmRelay" data-k="' + (i - 1) + '" aria-label="Remove Relay ' + i + '">Remove</button>');
     }).join('');
     var last = r.segs[r.segs.length - 1], total = state.profile.h[state.profile.n - 1];
-    return rows + row('A', 'A', 'Attack', 'at ' + fmt(total) + ' ft', Math.round(last.intake) + ' PSI', 'INTAKE');
+    return rows + row('A', 'A', 'Attack', 'at ' + fmt(total) + ' ft', Math.round(last.intake) + ' PSI', 'INTAKE', false,
+      !pk.known ? '' : pk.attack.over ? pl('bad', 'This flow is above the ' + fmt(pk.attack.rating) + ' GPM pump rating') : pk.attack.rating ? pl('ok', fmt(pk.attack.rating) + ' GPM pump, OK') : pl('no', 'no pump data'));
   }
   // the lays in the order the engines make them
   function layPlan(r) {
@@ -1196,12 +1352,21 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     var s = state.settings;
     return { ldh: r.overLdh ? 'Downhill run: hose pressure reaches ' + Math.round(r.peak) + ' PSI at ' + fmt(r.peakAt) + ' ft. This is above the ' + (s.hose === 3 ? RelayCore.hoseMax(3) + ' PSI limit for 3 inch hose' : '200 PSI LDH limit') + '. Gate down or change the layout.' : '',
       hose: r.overHose ? 'One hose section is longer than ' + fmt(s.hosePerEngine) + ' ft, the supply hose on one engine.' : '',
-      hand: !r.auto ? 'Relay positions for this flow were moved by hand.' : '' };
+      hand: !r.auto ? 'Relay positions for this flow were moved by hand.' : '', pump: pumpCaution(r) };
+  }
+  // v0.31: the engines that are over their pump capacity at the PDP in the result
+  function pumpCaution(r) {
+    var k = pumpChk(r); if (!k.over) return '';
+    var parts = k.engines.map(function (e, i) { return e.over ? engName(i) + ': about ' + fmt(e.cap) + ' GPM' : ''; }).filter(Boolean);
+    if (k.attack.over) parts.push('Attack: ' + fmt(k.attack.rating) + ' GPM pump');
+    return 'Over pump capacity at this PDP. ' + parts.join('. ') + '.' + (k.above ? ' The flow is above the pump rating. More relay engines do not help.' : '');
   }
   function warnings(r, st) {
     var w = [], s = state.settings, c = cautions(r);
-    if (r.over || !r.placed) w.push(['bad', 'This layout needs more than ' + s.cap + ' PSI. Add a relay engine, lower the flow, or raise the maximum PDP in step 2.']);
+    if (r.over || !r.placed) w.push(['bad', r.auto ? 'The page found no layout for this flow at ' + s.cap + ' PSI. Lower the flow, or raise the maximum PDP in step 2.'
+      : 'This layout needs more than ' + s.cap + ' PSI. Move a relay engine, select Add relay engine, or select Reset to automatic.']);
     if (c.ldh) w.push(['bad', c.ldh]);
+    if (c.pump) w.push(['bad', c.pump]);
     if (c.hose) w.push(['bad', c.hose + ' Move the relay engine, or select Reset to automatic.']);
     if (c.hand) w.push(['', c.hand + ' <button class="btn small" id="btnAuto">Reset to automatic</button>']);
     if (Math.abs(st.grade) >= 0.10) w.push(['', 'Steepest grade is ' + Math.round(Math.abs(st.grade) * 100) + '% near ' + fmt(st.gradeAt) + ' ft. Check apparatus access, more so in snow and ice.']);
@@ -1230,10 +1395,14 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     h += '<table id="flowTable"><thead><tr><th>Flow</th><th class="n">FL/100 ft</th><th>Layout</th><th class="n">Top PDP</th></tr></thead><tbody>';
     FLOWS.forEach(function (q) {
       var x = state.results[q];
-      h += '<tr data-q="' + q + '" tabindex="0" aria-selected="' + (q === state.flow) + '" class="' + (q === state.flow ? 'sel' : '') + '"><td><b>' + fmt(q) + '</b> GPM</td><td class="n">' + (Math.round(x.fl100 * 10) / 10) + ' PSI</td><td>' + verdict(x) + '</td><td class="n"><b>' + x.maxPdp + '</b></td></tr>';
+      h += '<tr data-q="' + q + '" tabindex="0" aria-selected="' + (q === state.flow) + '" class="' + (q === state.flow ? 'sel' : '') + '"><td><b>' + fmt(q) + '</b> GPM</td><td class="n">' + (Math.round(x.fl100 * 10) / 10) + ' PSI</td><td>' + verdict(x) + pumpMark(x) + '</td><td class="n"><b>' + x.maxPdp + '</b></td></tr>';
     });
     h += '</tbody></table>';
+    // v0.31: the cautions sit below the engine list and the lay table. One line here says how many, and a click shows them.
+    var cc = cautions(r), nC = [r.over || !r.placed, cc.ldh, cc.hose, cc.hand, cc.pump].filter(Boolean).length;
+    if (nC) h += '<button type="button" class="csum" id="btnCautions">' + nC + ' caution' + (nC > 1 ? 's' : '') + ' for ' + fmt(state.flow) + ' GPM. Show them &darr;</button>';
     h += '<h3 class="sub">Engines at ' + fmt(state.flow) + ' GPM</h3>' + engineRows(r);
+    if (!document.body.classList.contains('card')) h += '<button type="button" class="btn" id="btnAddRelay">+ Add relay engine</button><p class="hint">The page puts the new engine at the middle of the longest hose section. Drag it on the map to move it.</p>';
     h += layBlock(r);
     h += warnings(r, st);
     el.innerHTML = h;
@@ -1243,7 +1412,29 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
         e.preventDefault(); tr.click(); el.querySelector('tr[data-q="' + tr.getAttribute('data-q') + '"]').focus();
       };
     });
+    var bc = $('btnCautions'); if (bc) bc.onclick = function () { var w = el.querySelector('.warn'); if (w) w.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
     var ba = $('btnAuto'); if (ba) ba.onclick = function () { delete state.manual[state.flow]; recalc(); };
+    var bad = $('btnAddRelay'); if (bad) bad.onclick = addRelay;
+    Array.prototype.forEach.call(el.querySelectorAll('.rmRelay'), function (b) { b.onclick = function () { removeRelay(+b.getAttribute('data-k'), true); }; });
+  }
+  // v0.31: add or remove a relay engine for the selected flow. The new list is a hand layout.
+  function setRelays(pos, text, focus) {
+    var before = snap();
+    state.manual[state.flow] = pos.sort(function (a, b) { return a - b; }); recalc(); edited(before, text);
+    if (focus && $('btnAddRelay')) $('btnAddRelay').focus();
+  }
+  function addRelay() {
+    var p = state.profile, r = state.results[state.flow]; if (!p || !r || state.stale) return;
+    var pos = [0].concat(r.relays, [p.n - 1]), k, a = 0, len = -1, i, pick = -1, mid;
+    for (k = 0; k < pos.length - 1; k++) if (p.h[pos[k + 1]] - p.h[pos[k]] > len) { len = p.h[pos[k + 1]] - p.h[pos[k]]; a = k; }
+    mid = (p.h[pos[a]] + p.h[pos[a + 1]]) / 2;
+    for (i = pos[a] + 1; i < pos[a + 1]; i++) if (pick < 0 || Math.abs(p.h[i] - mid) < Math.abs(p.h[pick] - mid)) pick = i;
+    if (pick < 1) { setStatus('No room for one more relay engine.', 'err'); return; }
+    setRelays(r.relays.concat(pick), 'Relay engine added.', true);
+  }
+  function removeRelay(k, focus) {
+    var r = state.results[state.flow]; if (!r || state.stale || k < 0 || k >= r.relays.length) return;
+    setRelays(r.relays.filter(function (x, j) { return j !== k; }), 'Relay engine removed.', focus);
   }
   function nearestSample(latlng) {
     var best = 0, bd = Infinity;
@@ -1279,6 +1470,14 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
         var now = relayMarkers.map(function (x) { return Math.min(n - 2, Math.max(1, x._idx)); }), moved = JSON.stringify(now) !== JSON.stringify(r.relays);
         state.manual[state.flow] = now; recalc();
         if (moved) edited(relayBefore, 'Engine moved.');
+      });
+      if (!card) m.on('click', function () { // v0.31: a click (not a drag) offers Remove
+        var d = document.createElement('div'), b = document.createElement('button');
+        d.appendChild(document.createTextNode('Relay ' + (k + 1) + ' \u00b7 PDP ' + r.segs[k + 1].pdp + ' '));
+        b.className = 'btn small'; b.id = 'btnPopRemove'; b.textContent = 'Remove relay engine';
+        b.onclick = function () { map.closePopup(); removeRelay(k); };
+        d.appendChild(b);
+        L.popup({ offset: [0, -12] }).setLatLng(m.getLatLng()).setContent(d).openOn(map);
       });
       relayMarkers.push(m); m.addTo(engineGroup);
     });
@@ -1352,7 +1551,9 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     CARD_FLOWS.forEach(function (q) {
       var r = state.results[q], n = r.segs.length;
       h += '<div class="blk"><div class="fl"><b>' + fmt(q) + '</b><span>GPM</span><small>' + (n === 1 ? 'Source engine alone' : (n - 1) + ' relay engine' + (n > 2 ? 's' : '')) + '</small>' + (q === state.flow ? '<small>On the map</small>' : '') + '</div>';
-      if (n - 1 > CARD_MAX_RELAYS) { h += '<div class="np"><b>Not practical as a relay</b><span>This flow needs ' + (n - 1) + ' relay engines. This card shows a maximum of ' + CARD_MAX_RELAYS + '.</span></div></div>'; return; }
+      // the card prints each caution in its flow block, in black. The block is the flow, so the short text keeps hose and hand on one line. v0.31: a block that is not practical prints them too.
+      var c = cautions(r), cw = [c.ldh, c.hose, c.hand.replace(' for this flow', ''), c.pump].filter(Boolean), cwH = cw.length ? '<div class="cw"><b>Caution.</b> ' + cw.map(esc).join(' ') + '</div>' : '';
+      if (n - 1 > CARD_MAX_RELAYS) { h += '<div class="np"><b>Not practical as a relay</b><span>This flow needs ' + (n - 1) + ' relay engines. This card shows a maximum of ' + CARD_MAX_RELAYS + '.</span></div>' + cwH + '</div>'; return; }
       h += '<div class="g" style="grid-template-columns:repeat(' + (2 * n + 2) + ',1fr)">';
       r.segs.forEach(function (g, k) {
         h += '<div class="e" style="grid-column:' + (2 * k + 1) + '/span 2"><i>' + (k === 0 ? 'Source' : 'Relay ' + k) + '</i><b><small>PDP</small>' + g.pdp + '</b><u>' + (k === 0 ? 'at the source' : 'at ' + fmt(g.at) + ' ft') + '</u>' +
@@ -1367,14 +1568,13 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
            s.lay === 'forward' ? '<span class="ln"></span><span>Lays <b>' + len + '</b></span><span class="hr"></span>' :
            '<span class="ln"></span><span><b>' + len + '</b></span><span class="ln"></span>') + '</div>';
       });
-      var c = cautions(r), cw = [c.ldh, c.hose, c.hand.replace(' for this flow', '')].filter(Boolean); // the card prints each caution in its flow block, in black. The block is the flow, so the short text keeps hose and hand on one line.
-      h += '</div>' + (cw.length ? '<div class="cw"><b>Caution.</b> ' + cw.map(esc).join(' ') + '</div>' : '') + '</div>';
+      h += '</div>' + cwH + '</div>';
     });
     if (s.lay) h += '<p class="key">The arrow shows the way each engine drives as it lays hose. The arrowhead is where that engine stops and pumps.' + (s.lay === 'forward' ? ' The source engine lays no hose.' : '') + '</p>';
     h += '<div class="notes"><b>Notes:</b> ' + esc(state.notes) + '</div>';
     // v0.28 footer (Alex, 2026-11-29): the settings and the safety text only. The Settings view keeps the full rules.
-    h += '<div class="foot">Settings: ' + (s.hose === 3 ? 'dual 3" lines' : s.hose + '" LDH') + ', maximum PDP ' + s.cap + ' PSI, intake ' + s.residual + ' PSI, slack ' + s.slack + '%, ' + fmt(s.hosePerEngine) + ' ft of hose on each engine. ' +
-      'Each PDP is a minimum. This card does not show the flow the water source can give. Planning aid only. The pump operator sets pressures from the gauges on scene.</div>';
+    h += '<div class="foot">Settings: ' + (s.hose === 3 ? 'dual 3" lines' : s.hose + '" LDH') + ', maximum PDP ' + s.cap + ' PSI, intake ' + s.residual + ' PSI, slack ' + s.slack + '%, ' + fmt(s.hosePerEngine) + ' ft of hose on each engine' + (pumpText() ? ', pump capacity: ' + pumpText() : '') + '. ' +
+      'Each PDP is a minimum. ' + (pumpText() ? 'A higher PDP lowers the pump capacity. ' : '') + 'This card does not show the flow the water source can give. Planning aid only. The pump operator sets pressures from the gauges on scene.</div>';
     $('cardBody').innerHTML = h;
     [].forEach.call($('cardFlows').children, function (b) { var on = +b.getAttribute('data-q') === state.flow; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     mapTag.getContainer().textContent = 'Map: ' + fmt(state.flow) + ' GPM';
@@ -1393,6 +1593,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     // The card map shows one flow from CARD_FLOWS. Use 1,250 GPM for the card when the selected flow is not on the card. Dragged relays stay in state.manual.
     if (on && CARD_FLOWS.indexOf(state.flow) < 0) { cardPrevFlow = state.flow; state.flow = 1250; }
     if (!on && cardPrevFlow) { state.flow = cardPrevFlow; cardPrevFlow = 0; }
+    if (on) setPumps(false); // v0.31: the panel does not show on the card
     document.body.classList.toggle('card', on);
     if (on) map.removeLayer(vertexGroup); else vertexGroup.addTo(map);
     render();
@@ -1419,7 +1620,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   var setScroll = { t: 0, y: 0 };
   function setSettings(on) {
     var s = $('side'); if (on === s.classList.contains('set')) return;
-    if (on) { setScroll = { t: s.scrollTop, y: window.scrollY }; s.classList.add('set'); s.scrollTop = 0; window.scrollTo(0, 0); }
+    if (on) { setPumps(false); setScroll = { t: s.scrollTop, y: window.scrollY }; s.classList.add('set'); s.scrollTop = 0; window.scrollTo(0, 0); }
     else { s.classList.remove('set'); s.scrollTop = setScroll.t; window.scrollTo(0, setScroll.y); }
     $('btnSettings').setAttribute('aria-pressed', String(on));
     $(on ? 'btnSettingsBack' : 'btnSettings').focus({ preventScroll: true });
@@ -1427,6 +1628,24 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   $('btnSettings').onclick = function () { setSettings(!$('side').classList.contains('set')); };
   $('btnSettingsBack').onclick = function () { setSettings(false); };
   $('setView').onkeydown = function (e) { if (e.key === 'Escape') setSettings(false); };
+  // v0.31: the pump capacity panel. A change calculates the layout again: the page holds each PDP at a value where the pump gives the flow.
+  (function () {
+    var KEYS = ['all', 's', 'r', 'a'];
+    KEYS.forEach(function (k) {
+      var sel = $(PUMP_ID[k]);
+      sel.innerHTML = '<option value="0">' + (k === 'all' ? 'Not known' : 'All') + '</option>' + RelayCore.PUMP_RATINGS.map(function (g) { return '<option value="' + g + '">' + fmt(g) + '</option>'; }).join('');
+      sel.onchange = function () { state.pumps[k] = +sel.value; recalc(); }; // the engine count can change
+    });
+    $('btnPumpsClear').onclick = function () { state.pumps = { all: 0, s: 0, r: 0, a: 0 }; KEYS.forEach(function (k) { $(PUMP_ID[k]).value = 0; }); recalc(); };
+  })();
+  function setPumps(on, focus) {
+    var pp = $('pumpPanel'); if (on === !pp.hidden) return;
+    pp.hidden = !on; $('btnPumps').setAttribute('aria-expanded', String(on)); map.invalidateSize();
+    if (on) $('btnPumpsClose').focus(); else if (focus) $('btnPumps').focus();
+  }
+  $('btnPumps').onclick = function () { setPumps($('pumpPanel').hidden); };
+  $('btnPumpsClose').onclick = function () { setPumps(false, true); };
+  $('pumpPanel').onkeydown = function (e) { if (e.key === 'Escape') setPumps(false, true); };
   // v0.23: the report form. The helper holds the GitHub key. This page holds no key.
   var REPORT_URL = 'https://script.google.com/macros/s/AKfycbxzV7zz3nHZ2FsmibJf8qTZLPR4b2EnfNpsU0_Jpn6jVMlk8DMISoEQaNPj4q8WsZj04Q/exec';
   var repKind = 'problem';
@@ -1474,7 +1693,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   /* ---------- save, open, settings ---------- */
   function planData() {
     return { app: 'nc-relay-calculator', version: 1, savedAt: new Date().toISOString(), name: state.name, notes: state.notes, sourceType: state.sourceType,
-      sourceHydrant: state.sourceHydrant, points: state.points, flow: state.flow, settings: state.settings, manual: state.manual,
+      sourceHydrant: state.sourceHydrant, points: state.points, flow: state.flow, settings: state.settings, manual: state.manual, pumps: state.pumps,
       addr: found };
   }
   var PLAN_TXT = { hose: 'hose size', cap: 'maximum PDP', residual: 'intake pressure', slack: 'slack', hosePerEngine: 'hose on each engine' };
@@ -1488,11 +1707,15 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     var man = {}, mIn = d.manual && typeof d.manual === 'object' ? d.manual : {}, mBad = false;
     Object.keys(mIn).forEach(function (q) { if (FLOWS.indexOf(+q) >= 0 && Array.isArray(mIn[q]) && mIn[q].every(Number.isInteger)) man[q] = mIn[q]; else mBad = true; });
     if (mBad) bad.push('relay positions');
+    // v0.31: pump capacity. Each value is 0 or a rating from the list. A value that is not valid becomes 0. A file with no pumps field gives 0 and no note.
+    var pu = { all: 0, s: 0, r: 0, a: 0 }, pin = d.pumps == null ? {} : d.pumps, pBad = typeof pin !== 'object' || Array.isArray(pin);
+    if (!pBad) Object.keys(pu).forEach(function (k) { var v = pin[k]; if (v == null || v === 0) return; if (RelayCore.PUMP_RATINGS.indexOf(v) >= 0) pu[k] = v; else pBad = true; });
+    if (pBad) bad.push('pump capacity');
     var txt = function (v, n) { return typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, n) : ''; };
     hideUd(); state.name = txt(d.name, 200); state.notes = txt(d.notes, 2000); state.sourceType = st;
     state.sourceHydrant = hy && typeof hy === 'object' ? { num: txt(hy.num, 40), code: txt(hy.code, 40) } : null;
     state.points = d.points.filter(function (p) { return p && isFinite(p.lat) && isFinite(p.lng); }).map(function (p) { return { lat: +p.lat, lng: +p.lng }; });
-    state.flow = FLOWS.indexOf(d.flow) >= 0 ? d.flow : 750; state.settings = Object.assign({}, effDefaults(), good, { lay: lay }); if ('district' in DEFAULTS) state.settings.district = fs.district; state.manual = man; state.draft = false;
+    state.flow = FLOWS.indexOf(d.flow) >= 0 ? d.flow : 750; state.settings = Object.assign({}, effDefaults(), good, { lay: lay }); if ('district' in DEFAULTS) state.settings.district = fs.district; state.manual = man; state.pumps = pu; state.draft = false;
     state.samples = state.elevFt = state.profile = null; state.results = {}; state.stale = state.failed = false; computeToken++; restoreAddr(d.addr);
     syncInputs(); setDrawing(false);
     var one = bad.length === 1, note = !bad.length ? '' : 'Plan opened. ' + bad.length + (one ? ' setting in the file was' : ' settings in the file were') + ' not valid: ' + bad.join(', ') + '. ' +
@@ -1515,6 +1738,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     var s = state.settings;
     $('planName').value = state.name; $('planNotes').value = state.notes; $('sourceType').value = state.sourceType;
     applyDistrict(!keepMap); $('setHose').value = s.hose; $('dualHint').hidden = s.hose !== 3; $('setCap').value = s.cap; $('setRes').value = s.residual; $('setSlack').value = s.slack; $('setHosePer').value = s.hosePerEngine;
+    ['all', 's', 'r', 'a'].forEach(function (k) { $(PUMP_ID[k]).value = state.pumps[k]; }); // v0.31
   }
   // set the 5 default settings from the effective defaults; the map stays when the district is the same
   function useDefaults(keepMap) {
@@ -1748,7 +1972,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   function renderFold() {
     var has = !!state.profile, s = state.settings, hy = state.sourceHydrant, noS = !state.sourceType, noL = !s.lay, route = state.points.length > 1;
     var txt = { addr: state.name || (found && found.label) || 'Enter address',
-      lay: noS || noL ? 'Select ' + (noS && noL ? 'source type and lay' : noS ? 'source type' : 'lay') :
+      lay: noS || noL ? 'Select ' + (noS && noL ? 'source and lay' : noS ? 'source type' : 'lay') :
         state.sourceType + ' \u00b7 ' + LAY[s.lay].name.replace(' lay', '') + ' \u00b7 ' + HOSE_TXT[s.hose] + ' \u00b7 ' + s.cap + ' PSI',
       route: !route ? 'Make a route' : state.draft ? 'Auto route from ' + (hy ? (hy.code === 'DRY' ? 'dry hydrant ' : 'hydrant ') + (hy.num || '(no number)') : (state.sourceType || 'the source').toLowerCase()) : 'Drawn manually, ' + state.points.length + ' points' };
     var done = { addr: !!(state.name || found), lay: !(noS || noL), route: route }; // all three steps are required
@@ -1777,6 +2001,16 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   // v0.24: the page always starts empty. This line removes the work that an older version saved in this browser.
   try { localStorage.removeItem(STORE); } catch (e) { /* storage is optional */ }
   showDefaults();
+  // v0.30: the list of updates opens one time for each version in each browser. One key for each version: an older copy of the page does not open it again.
+  var news = $('news'), NEWSKEY = 'nc-relay-seen-' + $('btnNews').textContent;
+  function openNews() { if (news.showModal && !news.open) news.showModal(); }
+  $('btnNews').onclick = openNews;
+  $('btnNewsClose').onclick = function () { news.close(); };
+  news.onkeydown = function (e) { e.stopPropagation(); }; // Enter on Close must not finish a route
+  news.onclose = function () { try { localStorage.setItem(NEWSKEY, '1'); } catch (e) { /* storage is optional */ } };
+  var newsSeen = false;
+  try { newsSeen = !!localStorage.getItem(NEWSKEY); } catch (e) { /* storage is optional */ }
+  if (!newsSeen) openNews();
   window.__relay = { state: state, map: map, cardFileName: cardFileName, found: function () { return found; }, joinBreaks: joinBreaks };
 })();
 </script>

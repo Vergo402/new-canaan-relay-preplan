@@ -1,6 +1,6 @@
 # New Canaan build notes
 
-Files: src/calculator.html (fork, v0.26), fetch_data.py, data/hydrants.json (283 NC + 27 DRY), data/boundary.geojson (id NC), build.py (calls ../build.py unchanged with an empty town file), test_ui.py (38 checks), dist/Relay Pumping Pre-plan - New Canaan.html.
+Files: src/calculator.html (fork, v0.31), fetch_data.py, data/hydrants.json (283 NC + 27 DRY), data/boundary.geojson (id NC), build.py (calls ../build.py unchanged with an empty town file), test_ui.py (192 checks), dist/Relay Pumping Pre-plan - New Canaan.html.
 Diff vs src/calculator.html: see the scratchpad file nc-src.diff (+75 / -82 lines). The `core` script is byte-identical.
 
 ## Decisions
@@ -42,7 +42,7 @@ ALL PASS
 - Data limit, not fixed: about 45 side roads (2.3% of road length) do not share a point with the main road network in layer 29. An auto draw from or to those roads fails and the page says to draw manually. Example: Louises Lane, dry hydrant dh-7.
 - Data limit, not fixed: 17 of 27 dry hydrants and 30 of 283 hydrants are more than 150 ft from a road line. The auto draw does not use them (the same 150 ft rule as the Westchester page). A manual route still snaps to them.
 - The dry hydrant auto draw passed only in the mocked test. No live case passed, because the live cases tried hit the two limits above.
-- Build: `python3 new-canaan/build.py`. Test: `.venv/bin/python new-canaan/test_ui.py` (38 checks). Data: `python3 new-canaan/fetch_data.py`.
+- Build: `python3 new-canaan/build.py`. Test: `.venv/bin/python new-canaan/test_ui.py` (192 checks). Data: `python3 new-canaan/fetch_data.py`.
 
 ## Road join prototype, 2026-11-28 (REPLACED: version 1 at 65 ft. Its numbers are not valid. See the next two sections.)
 - Proposed fix: `proto/join-proto.js`, `joinBreaks(roads, 65)`, called on the roads before `RelayCore.draftRoute`. Core stays the same.
@@ -132,3 +132,9 @@ ALL PASS
 - Fix: the same change as the Westchester page v0.29. `loadPlan` checks each setting, the lay, the source type, and each relay position. A value that is not valid is not used, and the status line names it in red.
 - `test_ui.py`: 5 new checks. 91 of 91 PASS on macOS with Google Chrome.
 - Details are in the Westchester repo, `docs/handoff-2026-11-24.md`.
+
+## v0.31 port of the Westchester v0.30 and v0.31 (2026-12-02)
+- Ported: the "What is new" list (seen mark key `nc-relay-seen-<version>`), optional engine pump capacity, automatic engine count with pump data, add and remove of a relay engine, the caution count line, the phone card rules (`screen`), the status line below the header, "2. Water Supply", "Pre-Plan Name", the 104 px label column, and the rules list additions.
+- Not ported: the "Fire District" label and the district hint (this page has no district row). The list of updates holds v0.31, v0.30, and v0.29 only. The Westchester sections about water mains do not apply.
+- The `core` script is the Westchester v0.31 core plus the New Canaan driveway line code, the `maxFt` option of `draftRoute`, and the `drivewayLine` and `DRIVE_MAX_FT` exports. The pump functions are the same.
+- `test_ui.py`: 192 of 192 PASS. `node ../tests/test_core.js` on the built page: 90 of 90 PASS.
