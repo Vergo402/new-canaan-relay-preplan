@@ -392,6 +392,29 @@ with sync_playwright() as p:
     open29(k, plan29('M4 good', R4, manual={'500': [20]}, settings={'cap': 200, 'residual': 50}))
     m4 = k.evaluate("(() => { const s=window.__relay.state; return [JSON.stringify(s.manual), s.settings.cap, s.settings.residual, s.settings.lay, s.sourceType, document.getElementById('status').textContent.slice(0,16), document.getElementById('status').className]; })()")
     ok('v0.30 M4: a valid plan file opens as before, with its settings and hand positions', m4 == ['{"500":[20]}', 200, 50, 'reverse', 'Hydrant', 'Route calculated', ''], m4)
+    # ---- v0.36 fix 1: a plan with a bad route point or with too many points is refused as a whole ----
+    open29(k, plan29('Points good', R4))
+    P36 = "JSON.stringify((s => [s.points, s.name, s.settings])(window.__relay.state))"
+    for label, pts in (('a point with lat null', [{'lat': None, 'lng': -73.79}, {'lat': 41.1, 'lng': -73.79}]), ('401 points', [{'lat': 41.1 + i * 0.00001, 'lng': -73.79} for i in range(401)])):
+        was = k.evaluate(P36); k.set_input_files('#fileOpen', plan29('Points bad', R4, points=pts)); k.wait_for_timeout(400)
+        got = k.evaluate("[document.getElementById('status').textContent, document.getElementById('status').className]")
+        ok('v0.36: a plan file with ' + label + ' is refused and the plan on the page does not change', got == ['The page could not open that file. This file is not a relay plan.', 'err'] and k.evaluate(P36) == was, got)
+    P400 = [{'lat': LAT0 + i * 5 / 364000, 'lng': LNG0 + 900 / KX} for i in range(400)]
+    open29(k, plan29('Points 400', R4, points=P400)); k.wait_for_timeout(600)
+    ST36 = "[window.__relay.state.points.length, document.getElementById('status').textContent, document.getElementById('status').className]"
+    got = k.evaluate(ST36); ok('v0.36: a plan file with exactly 400 points opens', got[0] == 400 and got[1].startswith('Route calculated') and got[2] == '', got)
+    FULL36 = 'A route can have 400 points at most. Remove a point first.'
+    open_sec(k, 'route'); k.click('#btnDraw'); k.wait_for_timeout(400); bx = k.locator('#map').bounding_box(); at = (bx['x'] + 120, bx['y'] + bx['height'] / 2)
+    k.mouse.click(*at); k.wait_for_timeout(600); got = k.evaluate(ST36)
+    ok('v0.36: with 400 points a map click in drawing mode adds no point and says why', got == [400, FULL36, 'err'], got)
+    k.evaluate('window.__relay.state.points.pop()'); k.mouse.click(*at); k.wait_for_timeout(600); got = k.evaluate(ST36)
+    ok('v0.36: with 399 points the same click adds a point', got[0] == 400 and got[1] != FULL36, got)
+    got = k.evaluate("(() => { const r = window.__relay, a = r.state.points[0]; r.state.points.pop(); r.map.fire('click', {latlng: L.latLng(a.lat, a.lng + 360)}); return [r.state.points.length, r.state.points[0].lng, a.lng]; })()")
+    ok('v0.36: a click on a second copy of the world makes a point with a longitude in range', got[0] == 400 and abs(got[1] - got[2]) < 1e-6, got)
+    k.click('#btnFinish'); k.wait_for_timeout(1200)
+    got = k.evaluate("""(() => { const r = window.__relay, c = document.getElementById('showHandles'); if (!c.checked) c.click(); const find = f => { let x; r.map.eachLayer(l => { if (!x && l.options && f(l.options)) x = l; }); return x; };
+      return [[find(o => o.title === 'Click to add a point'), {}], [find(o => o.color === '#111' && o.weight === 8), {latlng: L.latLng(r.state.points[3])}]].map(([l, e]) => { document.getElementById('status').textContent = ''; if (!l) return null; l.fire('click', e); return [r.state.points.length, document.getElementById('status').textContent]; }); })()""")
+    ok('v0.36: with 400 points the middle handle and the route line add no point', got == [[400, FULL36], [400, FULL36]], got)
     k.close()
 
     # ---- v0.31 (port of the Westchester v0.30 and v0.31 checks): the list of updates, pump capacity, relay add and remove ----
@@ -807,6 +830,9 @@ with sync_playwright() as p:
     o33.evaluate("window.__relay.state.name = 'Changed'"); ok('v0.33: a change after a card code turns the leave guard on', o33.evaluate(BU33) is True); o33.close()
     x33 = fresh33('#p=1~zz'); d33 = x33.evaluate(SN33)
     ok('v0.33: a card code that is not valid gives an error status, the hash is gone, and no route loads', d33['status'] == 'This card code is not valid. Open the plan file.' and d33['cls'] == 'err' and d33['hash'] == '' and d33['pts'] == [], d33['status']); x33.close()
+    m36 = fresh33(); CODE401 = m36.evaluate("RelayCore.planToLink({name:'x', sourceType:'Hydrant', sourceHydrant:null, flow:500, settings:{}, manual:{}, pumps:{}, addr:null, points:Array.from({length:401}, (_, i) => ({lat: 41.1 + i * 0.00001, lng: -73.79}))})"); m36.close()
+    x36 = fresh33('#p=' + CODE401); d36 = x36.evaluate(SN33)
+    ok('v0.36: a card code with 401 points gives the card code error and loads no route', d36['status'] == 'This card code is not valid. Open the plan file.' and d36['cls'] == 'err' and d36['hash'] == '' and d36['pts'] == [], d36['status']); x36.close()
     M33 = [(i * 300, (1500 if i % 2 else -1500)) for i in range(130)]
     y33 = fresh33(); open29(y33, plan29('Many points', M33)); y33.click('#btnCard'); y33.wait_for_timeout(600)
     n33 = y33.evaluate("(() => { const q=document.querySelector('#cardBody .qr'); return {svg:document.querySelectorAll('#cardBody svg').length, text:q.innerText, color:getComputedStyle(q.querySelector('.nq')).color, notes:!!document.querySelector('#cardBody .notes')}; })()")

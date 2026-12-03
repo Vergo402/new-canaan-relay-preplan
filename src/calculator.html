@@ -908,6 +908,11 @@ var RelayCore = (function () {
   }
   // The same 6 decimal points that a card code gives back
   function roundPts(pts) { return pts.map(function (p) { return { lat: Math.round(p.lat * 1e6) / 1e6, lng: Math.round(p.lng * 1e6) / 1e6 }; }); }
+  var MAX_PTS = 400; // the most route points in a plan, the same as the ground height sample limit
+  // Route points come from a file or a card code. Each one must be a real latitude and longitude.
+  function ptsBad(pts) {
+    return pts.length > MAX_PTS || !pts.every(function (p) { return p && typeof p.lat === 'number' && typeof p.lng === 'number' && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180; });
+  }
   function linkToPlan(t) {
     var f = String(t).split('~'), i = 1; if (f[0] !== '1' || f.length !== 19) throw new Error('This is not a card code.');
     var tx = function () { return decodeURIComponent(f[i++]); }, name = tx(), st = tx(), hn = tx(), hc = tx(), flow = qNum(f[i++]), s = {}, man = {}, pu = { all: 0, s: 0, r: 0, a: 0 };
@@ -926,10 +931,11 @@ var RelayCore = (function () {
     }
     if (sh || n.length % 2) throw new Error('This is not a card code.');
     for (j = 0; j < n.length; j += 2) { y += n[j]; x += n[j + 1]; points.push({ lat: y / 1e6, lng: x / 1e6 }); }
+    if (ptsBad(points)) throw new Error('This is not a card code.');
     return { name: name, sourceType: st, sourceHydrant: hn || hc ? { num: hn, code: hc } : null, points: points, flow: flow, settings: s, manual: man, pumps: pu,
       addr: ay === undefined || ax === undefined ? null : { lat: ay / 1e6, lng: ax / 1e6, label: al } };
   }
-  return { roundPts: roundPts, planToLink: planToLink, linkToPlan: linkToPlan, flPer100: flPer100, distFt: distFt, routeFt: routeFt, densify: densify, buildProfile: buildProfile, stats: stats, solve: solve, pumpFrac: pumpFrac, pumpNetMax: pumpNetMax, pumpCap: pumpCap, pumpCheck: pumpCheck, PUMP_RATINGS: PUMP_RATINGS,
+  return { MAX_PTS: MAX_PTS, ptsBad: ptsBad, roundPts: roundPts, planToLink: planToLink, linkToPlan: linkToPlan, flPer100: flPer100, distFt: distFt, routeFt: routeFt, densify: densify, buildProfile: buildProfile, stats: stats, solve: solve, pumpFrac: pumpFrac, pumpNetMax: pumpNetMax, pumpCap: pumpCap, pumpCheck: pumpCheck, PUMP_RATINGS: PUMP_RATINGS,
     nearestOnPaths: nearestOnPaths, drivewayLine: drivewayLine, simplify: simplify, pointInPolygon: pointInPolygon, draftRoute: draftRoute,
     EP: EP, LINE_MIN: LINE_MIN, LDH_MAX: LDH_MAX, HOSE_MAX: HOSE_MAX, hoseMax: hoseMax, SHORT_DRIVE_FT: SHORT_DRIVE_FT, MAX_DRAFT_FT: MAX_DRAFT_FT, DRIVE_MAX_FT: DRIVE_MAX_FT };
 })();
@@ -1152,10 +1158,10 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     if (!state.points.length) setStatus(LAY[v].name + ' selected. Select Auto draw route, or Manually draw route.');
   }
   map.on('click', function (e) {
-    if (state.drawing) { addPoint(e.latlng); return; }
+    if (state.drawing) { addPoint(map.wrapLatLng(e.latlng)); return; } // wrap: a second copy of the world gives a longitude above 180
     if (awaitSrc) { // a draft site click snaps to a dry hydrant in 75 ft
       awaitSrc = false; var dh = state.sourceType === 'Draft site' ? nearestHydrant(e.latlng, 16, 75, true) : null;
-      roadDraft(found, ++geoToken, dh ? { lat: dh[1], lng: dh[0], h: dh } : { lat: e.latlng.lat, lng: e.latlng.lng }); return;
+      var w = map.wrapLatLng(e.latlng); roadDraft(found, ++geoToken, dh ? { lat: dh[1], lng: dh[0], h: dh } : { lat: w.lat, lng: w.lng }); return;
     }
     var h = nearestHydrant(e.latlng, 10);
     if (h) L.popup().setLatLng([h[1], h[0]]).setContent('<b>' + (h[3] === 'DRY' ? 'Dry hydrant ' : 'Hydrant ') + esc(h[2] || '(no number)') + '</b><br>Town of New Canaan data').openOn(map);
@@ -1189,7 +1195,13 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     if (state.points.length < 2) { computeToken++; state.profile = null; state.stale = state.failed = false; render(); }
     else if (state.profile || state.stale) { computeToken++; state.stale = true; state.failed = false; render(); }
   }
+  // A saved plan with more points does not open, so the page adds no point above the limit.
+  function routeFull() {
+    if (state.points.length < RelayCore.MAX_PTS) return false;
+    setStatus('A route can have ' + RelayCore.MAX_PTS + ' points at most. Remove a point first.', 'err'); return true;
+  }
   function addPoint(latlng) {
+    if (routeFull()) return;
     var p = { lat: latlng.lat, lng: latlng.lng }, rev = state.settings.lay === 'reverse';
     // points are kept in water order: source first, attack engine last
     if (rev) { state.points.unshift(p); state.sourceHydrant = null; }
@@ -1225,14 +1237,14 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     if (showH && !state.drawing) state.points.slice(1).forEach(function (q, i) { // a small handle in the middle of each section adds a point
       var a = state.points[i], mid = { lat: (a.lat + q.lat) / 2, lng: (a.lng + q.lng) / 2 };
       L.marker([mid.lat, mid.lng], { icon: L.divIcon({ className: '', html: '<div class="mid"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }), title: 'Click to add a point' })
-        .on('click', function () { var b = snap(); state.points.splice(i + 1, 0, mid); state.manual = {}; state.draft = false; drawRoute(); compute(); edited(b, 'Point added.'); }).addTo(vertexGroup);
+        .on('click', function () { if (routeFull()) return; var b = snap(); state.points.splice(i + 1, 0, mid); state.manual = {}; state.draft = false; drawRoute(); compute(); edited(b, 'Point added.'); }).addTo(vertexGroup);
     });
     if (showH) state.points.forEach(function (p, i) {
       var m = L.marker([p.lat, p.lng], { draggable: true, icon: L.divIcon({ className: '', html: '<div class="vx"></div>', iconSize: [12, 12], iconAnchor: [6, 6] }), title: 'Drag to move this point' });
       var before;
       m.on('dragstart', function () { before = snap(); });
       m.on('dragend', function () {
-        var q = m.getLatLng(); state.points[i] = { lat: q.lat, lng: q.lng };
+        var q = m.getLatLng().wrap(); state.points[i] = { lat: q.lat, lng: q.lng };
         if (i === 0 && !(state.drawing && state.settings.lay === 'reverse')) snapSource();
         state.manual = {}; state.draft = false; drawRoute(); if (state.drawing) routeChanged(); else compute();
         edited(before, 'Point moved.');
@@ -1265,6 +1277,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   }
   function insertPoint(e) {
     if (document.body.classList.contains('card')) return; // the card preview locks the route
+    if (routeFull()) return;
     var n = RelayCore.nearestOnPaths(e.latlng, [state.points.map(function (p) { return [p.lng, p.lat]; })]), b = snap();
     state.points.splice(n.seg + 1, 0, { lat: n.lat, lng: n.lng }); state.manual = {}; state.draft = false; drawRoute(); compute(); edited(b, 'Point added.');
   }
@@ -1544,7 +1557,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
       if (!card) m.bindTooltip('Drag to move');
       m.on('dragstart', function () { before = snap(); });
       m.on('dragend', function () {
-        var q = m.getLatLng(); state.points[first ? 0 : state.points.length - 1] = { lat: q.lat, lng: q.lng };
+        var q = m.getLatLng().wrap(); state.points[first ? 0 : state.points.length - 1] = { lat: q.lat, lng: q.lng };
         if (first && !(state.drawing && state.settings.lay === 'reverse')) snapSource();
         state.manual = {}; state.draft = false; drawRoute(); if (state.drawing) routeChanged(); else compute();
         edited(before, 'Point moved.');
@@ -1800,7 +1813,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   }
   var PLAN_TXT = { hose: 'hose size', cap: 'maximum PDP', residual: 'intake pressure', slack: 'slack', hosePerEngine: 'hose on each engine' };
   function loadPlan(d, quiet, okMsg) {
-    if (!d || d.app !== 'nc-relay-calculator' || !Array.isArray(d.points)) throw new Error('This file is not a relay plan.');
+    if (!d || d.app !== 'nc-relay-calculator' || !Array.isArray(d.points) || RelayCore.ptsBad(d.points)) throw new Error('This file is not a relay plan.');
     // v0.29 (review item M4): a plan file is outside data. Each value is checked. A value that is not valid is not used.
     var fs = d.settings && typeof d.settings === 'object' ? d.settings : {}, good = layer(fs), own = Object.prototype.hasOwnProperty, hy = d.sourceHydrant;
     var bad = DKEYS.filter(function (k) { return fs[k] != null && !own.call(good, k); }).map(function (k) { return PLAN_TXT[k]; }), nDef = bad.length;
@@ -1816,7 +1829,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     var txt = function (v, n) { return typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, n) : ''; };
     hideUd(); state.name = txt(d.name, 200); state.notes = txt(d.notes, 2000); state.sourceType = st;
     state.sourceHydrant = hy && typeof hy === 'object' ? { num: txt(hy.num, 40), code: txt(hy.code, 40) } : null;
-    state.points = d.points.filter(function (p) { return p && isFinite(p.lat) && isFinite(p.lng); }).map(function (p) { return { lat: +p.lat, lng: +p.lng }; });
+    state.points = d.points.map(function (p) { return { lat: p.lat, lng: p.lng }; });
     state.flow = FLOWS.indexOf(d.flow) >= 0 ? d.flow : 750; state.settings = Object.assign({}, effDefaults(), good, { lay: lay }); if ('district' in DEFAULTS) state.settings.district = fs.district; state.manual = man; state.pumps = pu; state.draft = false;
     state.samples = state.elevFt = state.profile = null; state.results = {}; state.stale = state.failed = false; computeToken++; geoToken++; restoreAddr(d.addr);
     syncInputs(); setDrawing(false);
