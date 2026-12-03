@@ -28,6 +28,7 @@ RING = [[ADDR[0] - 0.0001, ADDR[1] - 0.0001], [ADDR[0] + 0.0001, ADDR[1] - 0.000
 PNG = __import__('base64').b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mO88f7jfwAJHAPb0q7eVQAAAABJRU5ErkJggg==')
 CORS = {'Access-Control-Allow-Origin': '*'}
 urls, bad, errors, fails = [], [], [], []
+HOLD, held = '', []  # v0.35: HOLD is a word in a parcel search. That reply waits in held until the test sends it
 GEO, geo = [], []  # the backup address finder: the candidates it gives, and the requests it got
 TILE_MODE = ''  # 'abort': the ready-made town tiles do not answer
 ELEV, ZMUL = '', 1  # v0.29: ELEV 'fail' makes each ground height request fail; ZMUL scales the stand-in slope (negative: downhill to the north)
@@ -65,6 +66,7 @@ def handle(route):
         route.fulfill(status=200, content_type='application/json', headers=CORS, body=json.dumps({'samples': samples}))
     elif '/MapServer/0/query' in u:
         q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
+        if HOLD and HOLD in q['where'][0]: held.append(route); return
         feats = [] if 'NOWHERE' in q['where'][0] else [{'attributes': {'ParcelPolygon.StreetAddr': '100 TEST HILL RD'}, 'geometry': {'rings': [RING]}},
                                                          {'attributes': {'ParcelPolygon.StreetAddr': '100 TEST HILL RD EXT'}, 'geometry': {'rings': [[[x + 0.01, y] for x, y in RING]]}}]
         route.fulfill(status=200, content_type='application/json', headers=CORS, body=json.dumps({'features': feats}))
@@ -116,7 +118,7 @@ with sync_playwright() as p:
     ok('no district row and no district select', pg.locator('#setDistrict').count() == 0 and pg.locator('#side .sec[data-k=dist]').count() == 0 and 'district' not in pg.inner_text('#side').lower())
     labels = pg.evaluate("[...document.querySelectorAll('#side .sec[data-k] .su')].map(b => b.firstElementChild.innerText.toUpperCase())")
     ok('exactly three setup rows: 1. ADDRESS, 2. WATER SUPPLY, 3. ROUTE', labels == ['1. ADDRESS', '2. WATER SUPPLY', '3. ROUTE'], labels)
-    ok('header subtitle', pg.inner_text('.brand p') == 'New Canaan, CT · Pilot v0.34 · Planning aid only. Verify on site.', pg.inner_text('.brand p'))
+    ok('header subtitle', pg.inner_text('.brand p') == 'New Canaan, CT · Pilot v0.35 · Planning aid only. Verify on site.', pg.inner_text('.brand p'))
     data = json.loads((HERE / 'data' / 'hydrants.json').read_text())
     n_nc, n_dry = sum(1 for h in data if h[3] == 'NC'), sum(1 for h in data if h[3] == 'DRY')
     ok('data: 283 hydrants and 27 dry hydrants', (n_nc, n_dry) == (283, 27), (n_nc, n_dry))
@@ -235,7 +237,7 @@ with sync_playwright() as p:
     ok('a New Canaan plan file opens and the page keeps working', status(q) == 'Plan opened. It has no route.' and q.locator('#setDistrict').count() == 0, status(q))
     q.click('#btnSettings'); q.click('#btnSaveDefaults'); q.wait_for_timeout(200)
     keys = q.evaluate('Object.keys(localStorage)')
-    ok('storage keys start with nc- (the seen mark of the list of updates and the defaults)', sorted(keys) == ['nc-relay-defaults-v1', 'nc-relay-nocloud-off', 'nc-relay-seen-v0.34'], keys)
+    ok('storage keys start with nc- (the seen mark of the list of updates and the defaults)', sorted(keys) == ['nc-relay-defaults-v1', 'nc-relay-nocloud-off', 'nc-relay-seen-v0.35'], keys)
     q.close()
 
     # ---- v0.26 road join: a side road that stops short of the road it meets ----
@@ -810,6 +812,30 @@ with sync_playwright() as p:
     n33 = y33.evaluate("(() => { const q=document.querySelector('#cardBody .qr'); return {svg:document.querySelectorAll('#cardBody svg').length, text:q.innerText, color:getComputedStyle(q.querySelector('.nq')).color, notes:!!document.querySelector('#cardBody .notes')}; })()")
     ok('v0.33: a route with too many points prints "No code." and no QR', n33['svg'] == 0 and n33['text'] == 'No code. This route has too many points. Open the plan file.' and n33['color'] == 'rgb(0, 0, 0)' and n33['notes'], n33)
     y33.close()
+    # ---- v0.35: the old result hides in drawing mode, the card preview locks the route, a late address reply does not win ----
+    e35 = len(errors)
+    q35 = fresh33(); open29(q35, plan29('Stale test', [(0, 0), (800, 120), (1600, -90)]))
+    open_sec(q35, 'route'); q35.click('#btnDraw'); q35.wait_for_timeout(300)
+    xy = q35.evaluate("(() => { const m=window.__relay.map, r=m.getContainer().getBoundingClientRect(), c=m.latLngToContainerPoint(m.getCenter()); return [r.x + c.x + 120, r.y + c.y]; })()"); q35.mouse.click(xy[0], xy[1]); q35.wait_for_timeout(300)
+    s35 = q35.evaluate("({txt:(document.getElementById('staleBox')||{}).textContent, card:document.getElementById('btnCard').disabled, tbl:document.querySelectorAll('#results table').length, n:window.__relay.state.points.length})")
+    ok('v0.35: adding a point in drawing mode hides the old result, with the new text and Make card off', s35['txt'] == 'The route changed. Select Finish to calculate it.' and s35['card'] and s35['tbl'] == 0 and s35['n'] == 4, s35)
+    q35.click('#btnFinish'); q35.wait_for_selector('#flowTable', timeout=8000)
+    ok('v0.35: Finish gives a result again', q35.evaluate("!document.getElementById('btnCard').disabled && !document.getElementById('staleBox')"))
+    q35.click('#btnCard'); q35.wait_for_timeout(600); n35 = q35.evaluate("window.__relay.state.points.length")
+    xy35 = q35.evaluate("(() => { const m=window.__relay.map, r=m.getContainer().getBoundingClientRect(), p=window.__relay.state.points, a=m.latLngToContainerPoint(p[0]), b=m.latLngToContainerPoint(p[1]); return [r.x + a.x + (b.x-a.x)*0.7, r.y + a.y + (b.y-a.y)*0.7]; })()")
+    q35.mouse.click(xy35[0], xy35[1]); q35.wait_for_timeout(900)
+    ok('v0.35: a click on the route in the card preview leaves the point count unchanged', q35.evaluate("window.__relay.state.points.length") == n35, n35)
+    q35.close()
+    # the first search reply is slow and the second is fast: the second wins
+    r35 = fresh33(); open_sec(r35, 'addr'); HOLD = 'OLD SLOW'; held.clear()
+    r35.fill('#geoText', '1 Old Slow Rd'); r35.press('#geoText', 'Enter'); r35.wait_for_timeout(300)
+    HOLD = ''; r35.fill('#geoText', '100 Test Hill Rd'); r35.press('#geoText', 'Enter'); r35.wait_for_timeout(900)
+    slow35 = held.pop()
+    slow35.fulfill(status=200, content_type='application/json', headers=CORS, body=json.dumps({'features': [{'attributes': {'ParcelPolygon.StreetAddr': '1 OLD SLOW RD'}, 'geometry': {'rings': [[[x + 0.01, y] for x, y in RING]]}}]})); r35.wait_for_timeout(900)
+    n35a = r35.evaluate("window.__relay.state.name")
+    ok('v0.35: a slow first address reply does not replace the second search', n35a == '100 Test Hill Rd, New Canaan' and 'Found: 100 Test Hill Rd' in r35.inner_text('#status'), (n35a, r35.inner_text('#status')))
+    r35.close()
+    ok('no page errors in the v0.35 checks', not [e for e in errors[e35:] if 'Failed to load resource' not in e], errors[e35:][:3])
     ok('no page errors in the v0.33 checks', not [e for e in errors[e33:] if 'Failed to load resource' not in e], errors[e33:][:3])
     ok('no unmocked request', not bad, bad[:3])
     ok('no console error in any page', not errors, errors[:3])

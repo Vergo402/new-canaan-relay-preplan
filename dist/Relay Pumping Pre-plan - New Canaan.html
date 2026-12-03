@@ -1019,6 +1019,7 @@ body.card #pumpPanel{display:none}
   <div class="hd"><h2 id="newsT">What is new</h2><span>Relay Pumping Pre-plan &middot; New Canaan</span></div>
   <!-- Each update adds one section at the top. The first version must equal the version in the header. -->
   <div class="ls" tabindex="0" role="group" aria-label="List of updates">
+    <section><h3><b>v0.35</b><span>December 2, 2026</span></h3><ul><li>Fixed: when you add points to a route, the page hides the old result until you select Finish.</li><li>Fixed: a scanned card code now gives the same engine positions and PDPs as the printed card.</li><li>Fixed: a click on the route in the card preview does not change the route.</li><li>Fixed: a slow address search cannot replace a newer search.</li></ul></section>
     <section><h3><b>v0.34</b><span>December 2, 2026</span></h3><ul><li>New: on the card, the source, relay, and attack boxes have the map colours.</li></ul></section>
     <section><h3><b>v0.33</b><span>December 2, 2026</span></h3><ul><li>New: each card has a QR code. Scan it with a phone to open the pre-plan on the page and change it.</li><li>The code holds the route and the settings. It does not hold the notes.</li><li>A route with too many points prints no code. Open the plan file.</li></ul></section>
     <section><h3><b>v0.32</b><span>December 2, 2026</span></h3><ul><li>New: a warning opens when the page opens. The page saves nothing online. Save a plan file or print a card to keep your work.</li><li>Select <b>I understand, never show this warning again</b> to stop the warning in this browser.</li><li>When you close or reload a tab with work that is not saved, the browser asks first.</li></ul></section>
@@ -1039,7 +1040,7 @@ body.card #pumpPanel{display:none}
 </dialog>
 <div id="app">
   <aside id="side">
-    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot <button type="button" id="btnNews" title="What is new">v0.34</button> &middot; Planning aid only. Verify on site.</p></div>
+    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot <button type="button" id="btnNews" title="What is new">v0.35</button> &middot; Planning aid only. Verify on site.</p></div>
       <button type="button" id="btnSettings" aria-label="Settings" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <div id="status">Find the address in step 1.</div>
     <div id="setView">
@@ -3868,6 +3869,8 @@ var RelayCore = (function () {
         Object.keys(m).map(function (q) { return [q].concat(m[q]).join('.'); }).join('_'), pk.some(Boolean) ? pk.join('.') : '',
         a ? qTxt(a.label) : '', a ? String(Math.round(a.lat * 1e6)) : '', a ? String(Math.round(a.lng * 1e6)) : '', pts]).join('~');
   }
+  // The same 6 decimal points that a card code gives back
+  function roundPts(pts) { return pts.map(function (p) { return { lat: Math.round(p.lat * 1e6) / 1e6, lng: Math.round(p.lng * 1e6) / 1e6 }; }); }
   function linkToPlan(t) {
     var f = String(t).split('~'), i = 1; if (f[0] !== '1' || f.length !== 19) throw new Error('This is not a card code.');
     var tx = function () { return decodeURIComponent(f[i++]); }, name = tx(), st = tx(), hn = tx(), hc = tx(), flow = qNum(f[i++]), s = {}, man = {}, pu = { all: 0, s: 0, r: 0, a: 0 };
@@ -3889,7 +3892,7 @@ var RelayCore = (function () {
     return { name: name, sourceType: st, sourceHydrant: hn || hc ? { num: hn, code: hc } : null, points: points, flow: flow, settings: s, manual: man, pumps: pu,
       addr: ay === undefined || ax === undefined ? null : { lat: ay / 1e6, lng: ax / 1e6, label: al } };
   }
-  return { planToLink: planToLink, linkToPlan: linkToPlan, flPer100: flPer100, distFt: distFt, routeFt: routeFt, densify: densify, buildProfile: buildProfile, stats: stats, solve: solve, pumpFrac: pumpFrac, pumpNetMax: pumpNetMax, pumpCap: pumpCap, pumpCheck: pumpCheck, PUMP_RATINGS: PUMP_RATINGS,
+  return { roundPts: roundPts, planToLink: planToLink, linkToPlan: linkToPlan, flPer100: flPer100, distFt: distFt, routeFt: routeFt, densify: densify, buildProfile: buildProfile, stats: stats, solve: solve, pumpFrac: pumpFrac, pumpNetMax: pumpNetMax, pumpCap: pumpCap, pumpCheck: pumpCheck, PUMP_RATINGS: PUMP_RATINGS,
     nearestOnPaths: nearestOnPaths, drivewayLine: drivewayLine, simplify: simplify, pointInPolygon: pointInPolygon, draftRoute: draftRoute,
     EP: EP, LINE_MIN: LINE_MIN, LDH_MAX: LDH_MAX, HOSE_MAX: HOSE_MAX, hoseMax: hoseMax, SHORT_DRIVE_FT: SHORT_DRIVE_FT, MAX_DRAFT_FT: MAX_DRAFT_FT, DRIVE_MAX_FT: DRIVE_MAX_FT };
 })();
@@ -4144,13 +4147,18 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   };
 
   /* ---------- route drawing ---------- */
+  // In drawing mode a route change hides the old result. Finish calculates the new route.
+  function routeChanged() {
+    if (state.points.length < 2) { computeToken++; state.profile = null; state.stale = state.failed = false; render(); }
+    else if (state.profile || state.stale) { computeToken++; state.stale = true; state.failed = false; render(); }
+  }
   function addPoint(latlng) {
     var p = { lat: latlng.lat, lng: latlng.lng }, rev = state.settings.lay === 'reverse';
     // points are kept in water order: source first, attack engine last
     if (rev) { state.points.unshift(p); state.sourceHydrant = null; }
     else { state.points.push(p); if (state.points.length === 1) snapSource(); }
     state.manual = {}; state.draft = false;
-    drawRoute(); drawStatus();
+    drawRoute(); drawStatus(); routeChanged();
   }
   function drawStatus() {
     var n = state.points.length;
@@ -4189,7 +4197,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
       m.on('dragend', function () {
         var q = m.getLatLng(); state.points[i] = { lat: q.lat, lng: q.lng };
         if (i === 0 && !(state.drawing && state.settings.lay === 'reverse')) snapSource();
-        state.manual = {}; state.draft = false; drawRoute(); if (!state.drawing) compute();
+        state.manual = {}; state.draft = false; drawRoute(); if (state.drawing) routeChanged(); else compute();
         edited(before, 'Point moved.');
       });
       function removePoint() { // a route keeps 2 points
@@ -4197,7 +4205,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
         var b = snap();
         state.points.splice(i, 1);
         if (i === 0 && !(state.drawing && state.settings.lay === 'reverse')) snapSource();
-        state.manual = {}; state.draft = false; drawRoute(); if (!state.drawing) compute();
+        state.manual = {}; state.draft = false; drawRoute(); if (state.drawing) routeChanged(); else compute();
         edited(b, 'Point removed.');
       }
       m.on('contextmenu', function (e) { L.DomEvent.preventDefault(e.originalEvent); removePoint(); });
@@ -4219,6 +4227,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     if (!state.points.length) $('clearBox').hidden = true;
   }
   function insertPoint(e) {
+    if (document.body.classList.contains('card')) return; // the card preview locks the route
     var n = RelayCore.nearestOnPaths(e.latlng, [state.points.map(function (p) { return [p.lng, p.lat]; })]), b = snap();
     state.points.splice(n.seg + 1, 0, { lat: n.lat, lng: n.lng }); state.manual = {}; state.draft = false; drawRoute(); compute(); edited(b, 'Point added.');
   }
@@ -4241,7 +4250,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   $('showHandles').onchange = drawRoute;
   $('layRev').onclick = function () { setLay('reverse'); };
   $('layFwd').onclick = function () { setLay('forward'); };
-  $('btnUndo').onclick = function () { if (state.settings.lay === 'reverse') state.points.shift(); else state.points.pop(); if (!state.points.length || state.settings.lay === 'reverse') state.sourceHydrant = null; state.manual = {}; state.draft = false; drawRoute(); drawStatus(); };
+  $('btnUndo').onclick = function () { if (state.settings.lay === 'reverse') state.points.shift(); else state.points.pop(); if (!state.points.length || state.settings.lay === 'reverse') state.sourceHydrant = null; state.manual = {}; state.draft = false; drawRoute(); drawStatus(); routeChanged(); };
   $('btnFinish').onclick = finish;
   $('btnClear').onclick = function () { $('clearBox').hidden = false; $('btnClearNo').focus(); };
   $('btnClearNo').onclick = function () { $('clearBox').hidden = true; $('btnClear').focus(); };
@@ -4249,7 +4258,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   $('btnClearYes').onclick = function () {
     $('clearBox').hidden = true; hideUd();
     state.points = []; state.sourceHydrant = null; state.manual = {}; state.draft = false; state.samples = state.elevFt = state.profile = null; state.results = {};
-    state.stale = state.failed = false; computeToken++; // a late ground height answer does not bring the old route back
+    state.stale = state.failed = false; computeToken++; geoToken++; // a late ground height answer does not bring the old route back
     state.name = state.notes = autoName = ''; // a new plan: the old name must not go on the next card
     state.settings.lay = null; // no default lay: select it for each new route
     state.pumps = { all: 0, s: 0, r: 0, a: 0 }; // v0.31
@@ -4311,7 +4320,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     state.stale = true; state.failed = false; render();
     setStatus('Reading ground heights from USGS LiDAR...', 'busy');
     try {
-      var samples = RelayCore.densify(state.points, 25, 400);
+      var samples = RelayCore.densify(RelayCore.roundPts(state.points), 25, 400);
       var elev = await getElevations(samples);
       if (token !== computeToken) return;
       state.samples = samples; state.elevFt = elev; state.stale = false;
@@ -4324,6 +4333,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     }
   }
   function recalc() {
+    if (state.stale) { render(); return; } // old samples must not give a result
     if (!state.elevFt || !state.samples) { render(); return; }
     var s = state.settings;
     state.profile = RelayCore.buildProfile(state.samples, state.elevFt, s.slack / 100);
@@ -4425,7 +4435,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     $('btnCard').disabled = !p || state.stale; $('btnSave').disabled = !(p || state.stale); // a plan file holds the route only, so Save stays on
     if (state.stale) {
       el.innerHTML = state.failed ? '<div class="warn bad" id="staleBox"><b>No result for this route.</b> The page could not read ground heights. Check the internet connection. <button class="btn small" id="btnRetry">Try again</button></div>'
-        : '<div class="empty" id="staleBox">Calculating the new route...</div>';
+        : '<div class="empty" id="staleBox">' + (state.drawing ? 'The route changed. Select Finish to calculate it.' : 'Calculating the new route...') + '</div>';
       var br = $('btnRetry'); if (br) br.onclick = function () { compute(); };
       return;
     }
@@ -4499,7 +4509,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
       m.on('dragend', function () {
         var q = m.getLatLng(); state.points[first ? 0 : state.points.length - 1] = { lat: q.lat, lng: q.lng };
         if (first && !(state.drawing && state.settings.lay === 'reverse')) snapSource();
-        state.manual = {}; state.draft = false; drawRoute(); if (!state.drawing) compute();
+        state.manual = {}; state.draft = false; drawRoute(); if (state.drawing) routeChanged(); else compute();
         edited(before, 'Point moved.');
       });
       return m.addTo(engineGroup);
@@ -4771,7 +4781,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     state.sourceHydrant = hy && typeof hy === 'object' ? { num: txt(hy.num, 40), code: txt(hy.code, 40) } : null;
     state.points = d.points.filter(function (p) { return p && isFinite(p.lat) && isFinite(p.lng); }).map(function (p) { return { lat: +p.lat, lng: +p.lng }; });
     state.flow = FLOWS.indexOf(d.flow) >= 0 ? d.flow : 750; state.settings = Object.assign({}, effDefaults(), good, { lay: lay }); if ('district' in DEFAULTS) state.settings.district = fs.district; state.manual = man; state.pumps = pu; state.draft = false;
-    state.samples = state.elevFt = state.profile = null; state.results = {}; state.stale = state.failed = false; computeToken++; restoreAddr(d.addr);
+    state.samples = state.elevFt = state.profile = null; state.results = {}; state.stale = state.failed = false; computeToken++; geoToken++; restoreAddr(d.addr);
     syncInputs(); setDrawing(false);
     var one = bad.length === 1, note = !bad.length ? '' : 'Plan opened. ' + bad.length + (one ? ' setting in the file was' : ' settings in the file were') + ' not valid: ' + bad.join(', ') + '. ' +
       (nDef === bad.length ? 'The page uses your default' + (one ? '' : 's') + ' for ' + (one ? 'it' : 'them') : 'The page does not use ' + (one ? 'it' : 'them')) + '. Check step 2.';
@@ -5001,6 +5011,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     try {
       var d = await (await fetchT(TOWN + '/NewCanaanDynamic/MapServer/0/query?' + new URLSearchParams({ where: "UPPER(ParcelPolygon.StreetAddr) LIKE '" + (cx ? cx.lot : normAddr(text)).replace(/'/g, "''") + "%'",
         outFields: 'ParcelPolygon.StreetAddr', returnGeometry: true, outSR: 4326, f: 'json' }), null, 20000)).json(), c = null, nm = cx ? cx.lot : normAddr(text); // no owner fields are read
+      if (token !== geoToken) return;
       (d.features || []).forEach(function (f) { var a = f.attributes['ParcelPolygon.StreetAddr'] || ''; if (!c || a === nm || (c.a !== nm && a.length < c.a.length)) c = { a: a, f: f }; });
       var approx = false;
       if (!c || !((c.f.geometry || {}).rings || [])[0]) {
@@ -5022,7 +5033,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
       if (!state.name || state.name === autoName) { state.name = autoName = label; $('planName').value = state.name; }
       found = { lat: c.location.y, lng: c.location.x, label: label }; awaitSrc = false;
       renderFold(); setStatus('Found: ' + label + (approx ? '. This address is not in the town lot list, so the pin is approximate: check it on the map' : cx ? '. The pin is on the largest building of the complex, not on the unit: check it on the map' : '') + '. Check step 2. Then select Auto draw route, or Manually draw route.');
-    } catch (err) { setStatus('The address search did not answer. Move the map by hand. (' + err.message + ')', 'err'); }
+    } catch (err) { if (token !== geoToken) return; setStatus('The address search did not answer. Move the map by hand. (' + err.message + ')', 'err'); }
   });
 
   function render() { if (!udBox.hidden && udSeen !== state.flow + JSON.stringify(state.settings)) hideUd(); renderResults(); renderFold(); renderEngines(); renderProfile(); if (document.body.classList.contains('card')) renderCard(); $('btnDraw').textContent = state.drawing ? 'Drawing...' : (state.points.length ? 'Add points' : 'Manually draw route'); renderLay(); }

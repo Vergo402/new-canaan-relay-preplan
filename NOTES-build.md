@@ -1,7 +1,7 @@
 # New Canaan build notes
 
-Files: src/calculator.html (fork, v0.34), fetch_data.py, data/hydrants.json (283 NC + 27 DRY), data/boundary.geojson (id NC), build.py (calls ../build.py unchanged with an empty town file), test_ui.py (211 checks), dist/Relay Pumping Pre-plan - New Canaan.html.
-Diff vs src/calculator.html: see the scratchpad file nc-src.diff (+75 / -82 lines). The `core` script is byte-identical.
+Files: src/calculator.html (fork, v0.35), fetch_data.py, data/hydrants.json (283 NC + 27 DRY), data/boundary.geojson (id NC), build.py (calls ../build.py unchanged with an empty town file), test_ui.py (218 checks), dist/Relay Pumping Pre-plan - New Canaan.html.
+Diff vs src/calculator.html: see the scratchpad file nc-src.diff (+75 / -82 lines). The `core` script has the same hydraulics and card code functions as the Westchester page. It adds the driveway code: `drivewayLine`, the `DRIVE_*` constants, and the `maxFt` far-check. Only `test_ui.py` covers that code.
 
 ## Decisions
 - build.py: ../build.py runs unchanged through runpy. An empty temp town file skips the Greenburgh merge. A non-default --hydrants path skips its default asserts.
@@ -42,7 +42,7 @@ ALL PASS
 - Data limit, not fixed: about 45 side roads (2.3% of road length) do not share a point with the main road network in layer 29. An auto draw from or to those roads fails and the page says to draw manually. Example: Louises Lane, dry hydrant dh-7.
 - Data limit, not fixed: 17 of 27 dry hydrants and 30 of 283 hydrants are more than 150 ft from a road line. The auto draw does not use them (the same 150 ft rule as the Westchester page). A manual route still snaps to them.
 - The dry hydrant auto draw passed only in the mocked test. No live case passed, because the live cases tried hit the two limits above.
-- Build: `python3 new-canaan/build.py`. Test: `.venv/bin/python new-canaan/test_ui.py` (201 checks). Data: `python3 new-canaan/fetch_data.py`.
+- Build: `python3 new-canaan/build.py`. Test: `.venv/bin/python new-canaan/test_ui.py` (218 checks). Data: `python3 new-canaan/fetch_data.py`.
 
 ## Road join prototype, 2026-11-28 (REPLACED: version 1 at 65 ft. Its numbers are not valid. See the next two sections.)
 - Proposed fix: `proto/join-proto.js`, `joinBreaks(roads, 65)`, called on the roads before `RelayCore.draftRoute`. Core stays the same.
@@ -162,3 +162,12 @@ ALL PASS
 - The user guide shows the box colours and says pilot v0.34.
 - SHA-256 of the build: `547adc9bea8a2540aebf59333a719592d43ec58d4bb4dd87a47cf75994f07e3b`.
 - Not done: no print or photocopy check on paper.
+
+## v0.35 port of the Westchester v0.35 (2026-12-02)
+- Ported four fixes: (1) `RelayCore.roundPts` rounds the route points to 6 decimals before the ground height samples, so a scanned card gives the same result as the page. (2) In drawing mode a route change hides the old result until Finish (`routeChanged`, a stale guard in `recalc`). (3) A click on the route in the card preview does not add a point. (4) A slow address search cannot replace a newer one.
+- The address handler here has more awaits than the Westchester one. It now returns when `token !== geoToken` after the first parcel query, after the Esri backup, and after the building point, and first in its catch. Clear and `loadPlan` add `geoToken++`.
+- The driveway code does not change `state.points` in drawing mode, and it does not call `densify`. No other change was necessary.
+- `test_ui.py`: 4 new checks (stale text, Finish, card preview click, slow address reply) and one no-page-errors check. The version texts changed. No old check needed a change. 218 of 218 PASS.
+- The user guide says pilot v0.35. Its PDF is printed again (2 pages).
+- Not done: no print or phone check.
+- SHA-256 of the build: `b6759344d97cc04813864b23d8e94d3eef18c219d5356c8cc4198fe0504e8c2b`.
