@@ -365,6 +365,8 @@ with sync_playwright() as p:
     man = k.evaluate('JSON.stringify(window.__relay.state.manual)'); d1 = k.evaluate(DRAG29); bx = k.locator('.em.R').first.bounding_box()
     k.mouse.move(bx['x'] + 10, bx['y'] + 10); k.mouse.down(); k.mouse.move(bx['x'] + 10, bx['y'] + 70, steps=6); k.mouse.up(); k.wait_for_timeout(400)
     ok('v0.29 M1: on the card preview no engine marker drags, and a drag on a relay changes nothing', len(d1) >= 3 and not any(d1) and k.evaluate('JSON.stringify(window.__relay.state.manual)') == man, d1)
+    c = k.evaluate("[...document.querySelectorAll('.em')].map(e => getComputedStyle(e).cursor)")
+    ok('v0.36: on the card preview each engine marker shows the default cursor', len(c) >= 3 and set(c) == {'default'}, c)
     k.click('#btnBack'); k.wait_for_timeout(400); d2 = k.evaluate(DRAG29)
     ok('v0.29 M1: back in the planner the engine markers drag again', len(d2) >= 3 and all(d2), d2)
     open29(k, plan29('One caution site', [(0, 1300), (1000, 1300), (2000, 1300), (3000, 1300)], manual={'500': [100]})); k.click('#btnCard'); k.wait_for_timeout(600)
@@ -848,9 +850,26 @@ with sync_playwright() as p:
     q35.click('#btnFinish'); q35.wait_for_selector('#flowTable', timeout=8000)
     ok('v0.35: Finish gives a result again', q35.evaluate("!document.getElementById('btnCard').disabled && !document.getElementById('staleBox')"))
     q35.click('#btnCard'); q35.wait_for_timeout(600); n35 = q35.evaluate("window.__relay.state.points.length")
-    xy35 = q35.evaluate("(() => { const m=window.__relay.map, r=m.getContainer().getBoundingClientRect(), p=window.__relay.state.points, a=m.latLngToContainerPoint(p[0]), b=m.latLngToContainerPoint(p[1]); return [r.x + a.x + (b.x-a.x)*0.7, r.y + a.y + (b.y-a.y)*0.7]; })()")
+    # a point on the route line that is as far as possible from every engine marker
+    xy35 = q35.evaluate("""(() => { const m=window.__relay.map, r=m.getContainer().getBoundingClientRect(),
+        p=window.__relay.state.points.map(v => { const c=m.latLngToContainerPoint(v); return [r.x + c.x, r.y + c.y]; }),
+        k=[...document.querySelectorAll('.em')].map(e => { const b=e.parentElement.getBoundingClientRect(); return [b.x + b.width/2, b.y + b.height/2]; });
+        let best=[0, 0, -1];
+        for (let i=1; i<p.length; i++) for (let n=1; n<50; n++) { const x=p[i-1][0] + (p[i][0]-p[i-1][0])*n/50, y=p[i-1][1] + (p[i][1]-p[i-1][1])*n/50, d=Math.min(...k.map(c => Math.hypot(x-c[0], y-c[1])));
+          if (x > r.left && x < r.right && y > r.top && y < r.bottom && d > best[2]) best=[x, y, d]; }
+        return best.slice(0, 2); })()""")
+    q35.mouse.move(5, 5); q35.wait_for_timeout(100); q35.mouse.move(*xy35); q35.wait_for_timeout(100)
+    hit35 = q35.evaluate("([x, y]) => { const e=document.elementFromPoint(x, y); return [e.tagName, e.classList.contains('leaflet-interactive')]; }", xy35)
     q35.mouse.click(xy35[0], xy35[1]); q35.wait_for_timeout(900)
-    ok('v0.35: a click on the route in the card preview leaves the point count unchanged', q35.evaluate("window.__relay.state.points.length") == n35, n35)
+    ok('v0.35: a click on the route in the card preview leaves the point count unchanged', q35.evaluate("window.__relay.state.points.length") == n35 and hit35 == ['CANVAS', True], (n35, hit35))
+    def cur36():  # move the real mouse onto the route line, then read the element under it
+        x, y = q35.evaluate("(() => { const m=window.__relay.map, r=m.getContainer().getBoundingClientRect(), p=window.__relay.state.points, a=m.latLngToContainerPoint(p[0]), b=m.latLngToContainerPoint(p[1]); return [r.x + a.x + (b.x-a.x)*0.25, r.y + a.y + (b.y-a.y)*0.25]; })()"); q35.mouse.move(5, 5); q35.wait_for_timeout(100); q35.mouse.move(x, y); q35.wait_for_timeout(100)
+        return q35.evaluate("([x, y]) => { const e=document.elementFromPoint(x, y); return [e.tagName, e.classList.contains('leaflet-interactive'), getComputedStyle(e).cursor]; }", [x, y])
+    q35.click('#btnBack'); q35.wait_for_timeout(300); open29(q35, plan29('Cursor site', [(0, 900), (800, 900)]))
+    c = cur36()
+    ok('v0.36: in the planner the mouse on the route line shows the pointer', c == ['CANVAS', True, 'pointer'], c)
+    q35.click('#btnCard'); q35.wait_for_timeout(600); c = cur36()
+    ok('v0.36: in the card preview the mouse on the route line shows the default cursor', c == ['CANVAS', True, 'default'], c)
     q35.close()
     # the first search reply is slow and the second is fast: the second wins
     r35 = fresh33(); open_sec(r35, 'addr'); HOLD = 'OLD SLOW'; held.clear()
