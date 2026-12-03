@@ -4801,10 +4801,11 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     var t = $('repText'), b = $('btnRepSend');
     if (!t.value.trim()) { t.classList.add('req'); t.focus(); return; }
     b.disabled = true; b.textContent = 'Sending...'; $('repBad').hidden = true;
+    var ver = (/v[0-9.]+/.exec(document.querySelector('.brand p').textContent) || [''])[0];
     // text/plain: the browser then sends no preflight request, which the helper cannot answer
     fetch(REPORT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({
       kind: repKind, text: t.value, name: $('repName').value, website: $('repWeb').value,
-      version: (/v[0-9.]+/.exec(document.querySelector('.brand p').textContent) || [''])[0], browser: navigator.userAgent }) })
+      version: ver, page: document.querySelector('.brand h1').textContent + ' · New Canaan ' + ver, browser: navigator.userAgent }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d.ok) throw d;

@@ -884,6 +884,15 @@ with sync_playwright() as p:
     n35a = r35.evaluate("window.__relay.state.name")
     ok('v0.35: a slow first address reply does not replace the second search', n35a == '100 Test Hill Rd, New Canaan' and 'Found: 100 Test Hill Rd' in r35.inner_text('#status'), (n35a, r35.inner_text('#status')))
     r35.close()
+    # ---- v0.36: the report names the page that sent it. A stand-in answers for the helper. ----
+    p36 = new_page(b, test_html); sent36 = []
+    def helper36(route):
+        sent36.append(route.request.post_data); route.fulfill(status=200, content_type='application/json', headers=CORS, body='{"ok":true,"number":1}')
+    p36.route('https://script.google.com/**', helper36)
+    p36.click('#btnSettings'); p36.fill('#repText', 'Test report.'); p36.click('#btnRepSend'); p36.wait_for_timeout(400)
+    body36 = json.loads(sent36[-1]) if sent36 else {}
+    ok('v0.36: the report names the page that sent it', body36.get('page') == 'Relay Pumping Pre-plan · New Canaan ' + str(body36.get('version')) and str(body36.get('version')).startswith('v'), body36.get('page'))
+    p36.close()
     ok('no page errors in the v0.35 checks', not [e for e in errors[e35:] if 'Failed to load resource' not in e], errors[e35:][:3])
     ok('no page errors in the v0.33 checks', not [e for e in errors[e33:] if 'Failed to load resource' not in e], errors[e33:][:3])
     ok('no unmocked request', not bad, bad[:3])
