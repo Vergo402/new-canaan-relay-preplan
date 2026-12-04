@@ -182,3 +182,12 @@ ALL PASS
 - SHA-256 of the build: `be1690126cb721d47f2827d6ea8cb3fce20177cae4e794d10cab9959b124422b`.
 - Pushed on 2026-12-04 (Alex asked for it). The live page shows v0.36 and has the SHA-256 of the local build.
 - Not done: no print or phone check. The helper that prints the page name was published on 2026-12-04. No real report is sent yet.
+
+## v0.37, 2026-12-04: hose in whole 100 ft lengths (port from the Westchester page)
+- Alex asked for the push to both pages. The change is the Westchester commit `a6bfcc9`. The rule and the decisions are in `../CLAUDE.md`.
+- Ported: the `core` math for whole 100 ft hose lengths (`ceil100`, `hose100`, `sec`, `reach`, `evaluate`, `solve`), "at N ft" as the sum of the "Lays" numbers, the "hose to lay" totals, the slack help text, the rule in the Settings list, the FL line in the grey flow cell of the card, and the news section.
+- The `core` script has the same 83 different lines from the Westchester page as in v0.36.
+- `test_ui.py`: 8 checks have new expected values, each with its reason. 1 new check for the pump limit of the source engine. 238 of 238 PASS.
+- The user guide says pilot v0.37. Its PDF is printed again.
+- SHA-256 of the build: `6c29604935991cfb70897ae02c8e3f63d0ef82467455a7cebc06bc38b6fd8195`.
+- Not done: no print or phone check. No field check.

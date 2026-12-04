@@ -122,7 +122,7 @@ with sync_playwright() as p:
     ok('no district row and no district select', pg.locator('#setDistrict').count() == 0 and pg.locator('#side .sec[data-k=dist]').count() == 0 and 'district' not in pg.inner_text('#side').lower())
     labels = pg.evaluate("[...document.querySelectorAll('#side .sec[data-k] .su')].map(b => b.firstElementChild.innerText.toUpperCase())")
     ok('exactly three setup rows: 1. ADDRESS, 2. WATER SUPPLY, 3. ROUTE', labels == ['1. ADDRESS', '2. WATER SUPPLY', '3. ROUTE'], labels)
-    ok('header subtitle', pg.inner_text('.brand p') == 'New Canaan, CT · Pilot v0.36 · Planning aid only. Verify on site.', pg.inner_text('.brand p'))
+    ok('header subtitle', pg.inner_text('.brand p') == 'New Canaan, CT · Pilot v0.37 · Planning aid only. Verify on site.', pg.inner_text('.brand p'))
     data = json.loads((HERE / 'data' / 'hydrants.json').read_text())
     n_nc, n_dry = sum(1 for h in data if h[3] == 'NC'), sum(1 for h in data if h[3] == 'DRY')
     ok('data: 283 hydrants and 27 dry hydrants', (n_nc, n_dry) == (283, 27), (n_nc, n_dry))
@@ -241,7 +241,7 @@ with sync_playwright() as p:
     ok('a New Canaan plan file opens and the page keeps working', status(q) == 'Plan opened. It has no route.' and q.locator('#setDistrict').count() == 0, status(q))
     q.click('#btnSettings'); q.click('#btnSaveDefaults'); q.wait_for_timeout(200)
     keys = q.evaluate('Object.keys(localStorage)')
-    ok('storage keys start with nc- (the seen mark of the list of updates and the defaults)', sorted(keys) == ['nc-relay-defaults-v1', 'nc-relay-nocloud-off', 'nc-relay-seen-v0.36'], keys)
+    ok('storage keys start with nc- (the seen mark of the list of updates and the defaults)', sorted(keys) == ['nc-relay-defaults-v1', 'nc-relay-nocloud-off', 'nc-relay-seen-v0.37'], keys)
     q.close()
 
     # ---- v0.26 road join: a side road that stops short of the road it meets ----
@@ -505,9 +505,9 @@ with sync_playwright() as p:
     nm = ['Source'] + ['Relay %d' % i for i in range(1, 6)]
     ok('v0.31: all engines 1,500: flows up to 1,500 GPM show Pumps OK with source not checked, 2,000 GPM shows Over pump capacity', all('Pumps OK | source not checked' in ft[str(q)] for q in (500,750,1000,1250,1500)) and 'Over pump capacity' in ft['2000'] and 'source not checked' not in ft['2000'] and 'Pumps OK' not in ft['2000'], ft)
     ok('v0.31: the over mark is red and the OK mark is green', k.evaluate("[getComputedStyle(document.querySelector('#flowTable tr[data-q=\"2000\"] .pm')).color, getComputedStyle(document.querySelector('#flowTable tr[data-q=\"500\"] .pm.ok')).color]") == ['rgb(179, 38, 30)', 'rgb(34, 114, 58)'])
-    ok('v0.31: 2,000 GPM engine rows: each engine that is over says the PDP, the net, and the capacity', all(('At this PDP (%d PSI net) the pump capacity is about 1,500 GPM' % n) in rw[i] for i, n in enumerate([165,165,165,165,165])) and 'At this PDP (135 PSI net) the pump capacity is about 1,500 GPM' in rw[5], rw)
+    ok('v0.31: 2,000 GPM engine rows: each engine that is over says the PDP, the net, and the capacity', all('At this PDP (180 PSI net) the pump capacity is about 1,300 GPM' in rw[i] and '| 200 | PDP' in rw[i] for i in range(5)) and 'the pump capacity is about 1,500 GPM' in rw[5] and int(re.search(r'\((\d+) PSI net\)', rw[5]).group(1)) == int(re.search(r'\| (\d+) \| PDP', rw[5]).group(1)) - 20 <= 165, rw)  # v0.37: whole lengths. 500 ft sections: 160 friction + climb + 20 gives PDP 200, net 180; capacity 1,500 x (1 - 0.3 x 15/35) = 1,307, shown as 1,300. The last section is shorter, so its net is 165 or less and its capacity is the full 1,500
     ok('v0.31: 2,000 GPM attack row says the flow is above the pump rating', 'This flow is above the 1,500 GPM pump rating' in rw[6], rw[6])
-    ex = 'Over pump capacity at this PDP. Source: about 1,500 GPM. Relay 1: about 1,500 GPM. Relay 2: about 1,500 GPM. Relay 3: about 1,500 GPM. Relay 4: about 1,500 GPM. Relay 5: about 1,500 GPM. Attack: 1,500 GPM pump. The flow is above the pump rating. More relay engines do not help.'
+    ex = 'Over pump capacity at this PDP. Source: about 1,300 GPM. Relay 1: about 1,300 GPM. Relay 2: about 1,300 GPM. Relay 3: about 1,300 GPM. Relay 4: about 1,300 GPM. Relay 5: about 1,500 GPM. Attack: 1,500 GPM pump. The flow is above the pump rating. More relay engines do not help.'
     ok('v0.31: the planner shows the caution as a red warning with the engines that are over', ex in wn, wn)
     k.click('#flowTable tr[data-q="1500"]'); k.wait_for_timeout(300); rw = k.evaluate(ROWS31)
     ok('v0.31: 1,500 GPM engine rows say the pump is OK at this PDP, and no warning shows', all('1,500 GPM pump, OK at this PDP' in rw[i] for i in range(4)) and '1,500 GPM pump, OK' in rw[4] and 'OK at this PDP' not in rw[4] and k.locator('#results .warn.bad').count() == 0, rw)
@@ -526,10 +526,18 @@ with sync_playwright() as p:
     ok('v0.31: a relay rating of 1,000 GPM is over for 1,250 GPM, with the capacity near 1,000 GPM', 'At this PDP (145 PSI net) the pump capacity is about 1,000 GPM' in rw[1] and 'no pump data' in rw[0], rw)
     # source type: a source that is not a hydrant has no residual at its intake
     pump31(k, all=2250); k.click('#flowTable tr[data-q="2000"]'); k.wait_for_timeout(300); ft = k.evaluate(FT31)
-    ok('v0.31: a hydrant source: 2,250 GPM pumps are OK at 2,000 GPM', k.evaluate("window.__relay.state.sourceType") == 'Hydrant' and ft['2000'] == '5 relay engines | Pumps OK | source not checked', ft)
+    ok('v0.31: a hydrant source: 2,250 GPM pumps are OK at 2,000 GPM', k.evaluate("window.__relay.state.sourceType") == 'Hydrant' and ft['2000'] == '6 relay engines | Pumps OK | source not checked', ft)  # v0.37: whole lengths, 7 sections of 400 ft or less
     open_sec(k, 'lay'); k.select_option('#sourceType', 'Draft site'); k.click('#flowTable tr[data-q="2000"]'); k.wait_for_timeout(300); ft = k.evaluate(FT31); rw = k.evaluate(ROWS31)
-    ok('v0.31: a source that is not a hydrant: the source engine net pressure equals its PDP, so it is over', 'Over pump capacity' in ft['2000'] and 'At this PDP (185 PSI net) the pump capacity is about 1,860 GPM' in rw[0] and '2,250 GPM pump, OK at this PDP' in rw[1], (ft['2000'], rw[0]))
+    # v0.37: the source section is 400 ft, so the source PDP is 165. At a source that is not a hydrant the net pressure is the PDP, 165, the 100% rating point, so the 2,250 GPM pump is OK.
+    ok('v0.31: a source that is not a hydrant: the source engine net pressure equals its PDP (165, the 100% rating point), so the 2,250 GPM pump is OK', 'Over pump capacity' not in ft['2000'] and ft['2000'].startswith('6 relay engines | Pumps OK') and '2,250 GPM pump, OK at this PDP' in rw[0] and '| 165 | PDP' in rw[0] and '2,250 GPM pump, OK at this PDP' in rw[1], (ft['2000'], rw[0]))
     k.select_option('#sourceType', 'Hydrant')
+    # v0.37: tells apart "net = PDP at a source that is not a hydrant" from "net = PDP - 20". All pumps 1,500 GPM at 1,500 GPM.
+    # The source engine PDP limit is 165 + its intake: Hydrant 185, Draft site 165. So the draft site source has a PDP of 165 or less and lays less hose than the hydrant source.
+    sg37 = {}
+    for st37 in ('Hydrant', 'Draft site'):
+        k9 = fresh(); k9.goto(test_html.resolve().as_uri()); k9.wait_for_timeout(700)
+        open29(k9, plan29('P37 ' + st37, R4, sourceType=st37, pumps={'all': 1500, 's': 0, 'r': 0, 'a': 0}, **B31)); sg37[st37] = k9.evaluate("window.__relay.state.results[1500].segs.map(g => [g.hose, g.pdp])"); k9.close()
+    ok('v0.37: pump limit of the source engine: Hydrant 165 + 20, Draft site 165, so the draft site source has a lower PDP and lays less hose', sg37['Hydrant'][0][1] > 165 and sg37['Draft site'][0][1] <= 165 and sg37['Draft site'][0][0] < sg37['Hydrant'][0][0], sg37)
     # Remove this data
     pclick(k) if k.get_attribute('#btnPumps', 'aria-expanded') != 'true' else None
     k.click('#btnPumpsClear'); k.wait_for_timeout(300)
@@ -756,7 +764,7 @@ with sync_playwright() as p:
     ok('v0.31: the status line is directly below the header and above the first setup row, and says Find the address in step 1.', not st31['inSec'] and st31['below'] and st31['above'] and st31['text'] == 'Find the address in step 1.', st31)
     ok('v0.31: the label column of a setup row is 104 px and the pump button has a 14 px margin above', st31['col'].split(' ')[1] == '104px' and st31['mt'] == '14px', (st31['col'], st31['mt']))
     g.click('#btnSettings'); g.wait_for_timeout(200)
-    ok('v0.31: the Settings view has 19 rules (13 before, 6 for pump capacity) and does not show the status line', g.locator('#setView ul li').count() == 19 and not g.is_visible('#status') and 'Pump capacity: optional.' in g.inner_text('#setView ul'), g.locator('#setView ul li').count())
+    ok('v0.31: the Settings view has 20 rules (13 before, 6 for pump capacity, 1 for whole hose lengths) and does not show the status line', g.locator('#setView ul li').count() == 20 and not g.is_visible('#status') and 'Pump capacity: optional.' in g.inner_text('#setView ul'), g.locator('#setView ul li').count())
     to_plan(g)
     ok('v0.31: the list of updates and the pump panel say nothing about a district', 'district' not in g.text_content('#news').lower() and 'district' not in g.text_content('#pumpPanel').lower())
     ok('v0.31: the New Canaan list of updates ends at v0.29 and has no Westchester water mains section', 'water mains' not in g.text_content('#news').lower(), g.evaluate("[...document.querySelectorAll('#news h3 b')].map(x => x.textContent)"))

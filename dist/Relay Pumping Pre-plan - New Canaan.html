@@ -921,11 +921,13 @@ body.card #profile{height:1.47in}
 #cardHead .facts4 span{display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
 #cardHead .facts4 b{font-size:13px}
 #cardBody{font-size:11.5px;margin-top:8px}
-#cardBody .blk{display:grid;grid-template-columns:104px 1fr;border:1px solid #111;border-top:3px solid #111;margin-bottom:12px;break-inside:avoid}
-#cardBody .fl{padding:8px 10px;border-right:1px solid #111;background:#f1f3f5}
-#cardBody .fl b{display:block;font-size:22px;line-height:1.05;font-weight:700}
-#cardBody .fl span{display:block;font-size:11px;margin-top:1px}
-#cardBody .fl small{display:block;font-size:10px;color:#444;margin-top:6px;line-height:1.3}
+#cardBody .blk{display:grid;grid-template-columns:128px 1fr;border:1px solid #111;border-top:3px solid #111;margin-bottom:12px;break-inside:avoid}
+#cardBody .fl{padding:8px 8px;border-right:1px solid #111;background:#f1f3f5}
+#cardBody .fl b{display:inline;font-size:22px;line-height:1.05;font-weight:700}
+#cardBody .fl span{display:inline;font-size:11px;margin-left:4px}
+/* v0.37: the FL line must not make a block higher, or a long card needs a second page. So the cell is wider (128 px, was 104), GPM is on the line of the flow number, the FL line does not wrap, and the lines have less space between them. */
+#cardBody .fl small{display:block;font-size:10px;color:#444;margin-top:3px;line-height:1.3}
+#cardBody .fl small.flr{font-size:10.5px;color:#111;white-space:nowrap}
 #cardBody .g{display:grid;padding:7px 0 8px}
 #cardBody .cw{grid-column:1 / -1;border-top:1px solid #111;padding:3px 10px;font-size:11px;line-height:1.3;color:#111}
 #cardBody .np{padding:10px 14px}
@@ -1022,6 +1024,7 @@ body.card #pumpPanel{display:none}
   <div class="hd"><h2 id="newsT">What is new</h2><span>Relay Pumping Pre-plan &middot; New Canaan</span></div>
   <!-- Each update adds one section at the top. The first version must equal the version in the header. -->
   <div class="ls" tabindex="0" role="group" aria-label="List of updates">
+    <section><h3><b>v0.37</b><span>December 4, 2026</span></h3><ul><li>Changed: the page calculates each PDP for whole 100 ft hose lengths. A section that lays 700 ft is calculated with 700 ft of hose. Most PDPs are higher than before, most of all at high flow. Print each card again.</li><li>Changed: "at N ft" is the hose laid before that engine, the sum of the "Lays" numbers.</li><li>New: on the card, each flow block shows the friction loss (FL) for each 100 ft of hose.</li></ul></section>
     <section><h3><b>v0.36</b><span>December 3, 2026</span></h3><ul><li>New: the hydrants show above the route line.</li><li>Fixed: the page refuses a plan file or a card code with a bad route point or with more than 400 points.</li><li>Fixed: in the card preview the mouse shows no hand on the route line.</li><li>On the card, each colour box is only as wide as its text. The spacing of the diagram is the same as before the colours.</li><li>A report from "Problems and ideas" now names the page that sent it.</li></ul></section>
     <section><h3><b>v0.35</b><span>December 2, 2026</span></h3><ul><li>Fixed: when you add points to a route, the page hides the old result until you select Finish.</li><li>Fixed: a scanned card code now gives the same engine positions and PDPs as the printed card.</li><li>Fixed: a click on the route in the card preview does not change the route.</li><li>Fixed: a slow address search cannot replace a newer search.</li></ul></section>
     <section><h3><b>v0.34</b><span>December 2, 2026</span></h3><ul><li>New: on the card, the source, relay, and attack boxes have the map colours.</li></ul></section>
@@ -1044,7 +1047,7 @@ body.card #pumpPanel{display:none}
 </dialog>
 <div id="app">
   <aside id="side">
-    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot <button type="button" id="btnNews" title="What is new">v0.36</button> &middot; Planning aid only. Verify on site.</p></div>
+    <div class="brand"><div><h1>Relay Pumping Pre-plan</h1><p>New Canaan, CT &middot; Pilot <button type="button" id="btnNews" title="What is new">v0.37</button> &middot; Planning aid only. Verify on site.</p></div>
       <button type="button" id="btnSettings" aria-label="Settings" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <div id="status">Find the address in step 1.</div>
     <div id="setView">
@@ -1077,6 +1080,7 @@ body.card #pumpPanel{display:none}
         <h2>Rules this page uses</h2>
         <ul>
         <li>Friction loss: one rule, C x (GPM/100)&sup2; for each 100 ft. C is 0.08 for 5 inch hose and 0.2 for 4 inch hose. Dual 3 inch lines use 0.8 on half of the flow in one line.</li>
+        <li>Hose length: supply hose comes in whole 100 ft lengths. For each hose section the page takes the ground distance plus the slack, rounds to the nearest 100 ft, and keeps half of the slack or more as spare hose. Each PDP is for that length.</li>
         <li>PDP: always rounds up to the next 5 PSI. A demand of 31 PSI gives 35. A demand of 30 PSI stays 30. The minimum is 50 PSI.</li>
         <li>Each PDP is the minimum for the flow. A higher pressure is acceptable when each intake stays at the intake pressure residual or more.</li>
         <li>Climb: 0.5 PSI for each foot, as the chart shows.</li>
@@ -1125,7 +1129,7 @@ body.card #pumpPanel{display:none}
         <label class="f">Intake pressure residual<select id="setRes"><option value="20">20 PSI</option><option value="50">50 PSI</option></select></label>
       </div>
       <div class="row">
-        <label class="f">Hose slack allowance<span class="q" tabindex="0" role="button" aria-label="What is the hose slack allowance?" onclick="event.preventDefault()">?<span class="tip" role="tooltip">The page adds this percent to the route length. Hose does not lie in a straight line. 10% adds 100 ft to each 1,000 ft.</span></span><select id="setSlack" aria-label="Hose slack allowance"><option value="0">0%</option><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option></select></label>
+        <label class="f">Hose slack allowance<span class="q" tabindex="0" role="button" aria-label="What is the hose slack allowance?" onclick="event.preventDefault()">?<span class="tip" role="tooltip">The page adds this percent to the ground distance for bends and couplings. It then rounds each hose section to whole 100 ft lengths: to the nearest 100 ft, but with half of this percent or more as spare hose.</span></span><select id="setSlack" aria-label="Hose slack allowance"><option value="0">0%</option><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option></select></label>
       </div>
       <p class="hint">These are your defaults. Change them for this plan if necessary.</p>
       </div></div>
@@ -3606,14 +3610,16 @@ var RelayCore = (function () {
     return out;
   }
   // samples: [{lat,lng}], elevFt: ground heights, slack: 0.10 = 10% extra hose
+  // g: ground along the slope with no slack (the hose math). h: g plus the full slack (the chart scale only).
   function buildProfile(samples, elevFt, slack) {
-    var n = samples.length, d = [0], h = [0], z = elevFt.slice();
+    var n = samples.length, d = [0], g = [0], h = [0], z = elevFt.slice();
     for (var i = 1; i < n; i++) {
-      var dd = distFt(samples[i - 1], samples[i]), dz = z[i] - z[i - 1];
+      var dd = distFt(samples[i - 1], samples[i]), dz = z[i] - z[i - 1], sl = Math.sqrt(dd * dd + dz * dz);
       d.push(d[i - 1] + dd);
-      h.push(h[i - 1] + Math.sqrt(dd * dd + dz * dz) * (1 + slack));
+      g.push(g[i - 1] + sl);
+      h.push(h[i - 1] + sl * (1 + slack));
     }
-    return { n: n, d: d, h: h, z: z };
+    return { n: n, d: d, g: g, h: h, z: z, slack: slack };
   }
   function stats(p) {
     var hi = -Infinity, lo = Infinity, grade = 0, gradeAt = 0, j = 0;
@@ -3626,16 +3632,28 @@ var RelayCore = (function () {
     return { mapFt: p.d[p.n - 1], hoseFt: p.h[p.n - 1], startZ: p.z[0], endZ: p.z[p.n - 1], net: p.z[p.n - 1] - p.z[0],
       highAbove: hi - p.z[0], lowBelow: p.z[0] - lo, grade: grade, gradeAt: gradeAt };
   }
-  function need(p, a, t, q, atIntake) { return (atIntake ? q.residual : q.lineMin) + q.fl * (p.h[t] - p.h[a]) + q.ep * (p.z[t] - p.z[a]); }
+  // v0.37: hose comes in whole 100 ft lengths. The 0.5 ft guards against map noise.
+  function ceil100(x) { return Math.ceil((x - 0.5) / 100) * 100; }
+  // hose for G ft of ground with slack s: the nearest 100 with the full slack, but never less than G plus half the slack (owner rule, 2026-12-04)
+  function hose100(G, s) { return Math.max(Math.round(G * (1 + s) / 100) * 100, ceil100(G * (1 + s / 2))); }
+  // one hose section from sample a to sample b: H ft of hose, friction k for each foot of ground (the extra hose spreads evenly), and the PDP it needs.
+  // reach and evaluate both use it, so the layout and the result cannot disagree.
+  function sec(p, a, b, q) {
+    var G = p.g[b] - p.g[a], H = hose100(G, p.slack), k = G > 0 ? q.fl * H / G : 0, req = 0;
+    for (var t = a + 1; t <= b; t++) { var r = (t === b ? q.residual : q.lineMin) + k * (p.g[t] - p.g[a]) + q.ep * (p.z[t] - p.z[a]); if (r > req) req = r; }
+    return { H: H, k: k, req: req };
+  }
   // farthest point a pump at index a can feed with discharge pressure P
   function reach(p, a, P, q) {
     P = Math.min(P, a === 0 ? q.capS : q.capR); // v0.31: the pump of this engine can hold its PDP lower
-    var best = a;
+    var best = a, s2 = 1 + p.slack / 2;
     for (var t = a + 1; t < p.n; t++) {
-      if (q.maxSeg && p.h[t] - p.h[a] > q.maxSeg + 1e-6) break; // one engine lays each section
-      var pr = P - q.fl * (p.h[t] - p.h[a]) - q.ep * (p.z[t] - p.z[a]);
-      if (pr < q.lineMin) break;
-      if (pr >= q.residual) best = t;
+      var s = sec(p, a, t, q);
+      if (q.maxSeg && s.H > q.maxSeg) break; // one engine lays each section; H never falls as t grows
+      // no break when req is over P: inside one length a farther end has less friction for each foot, so it can pass where a nearer end fails
+      if (s.req <= P + 1e-6) best = t; // 1e-6: whole lengths put many sections exactly on the limit
+      // no later end can hold 10 PSI at t: its hose is at least G x (1 + slack/2) - 0.5
+      if (q.lineMin + q.fl * ((p.g[t] - p.g[a]) * s2 - 0.5) + q.ep * (p.z[t] - p.z[a]) > P + 1e-6) break;
     }
     return best;
   }
@@ -3661,26 +3679,27 @@ var RelayCore = (function () {
     return best;
   }
   function evaluate(p, relays, q) {
-    var eng = [0].concat(relays), segs = [], line = [], maxPdp = 0, over = false, overLdh = false, overHose = false, peak = 0, peakAt = 0;
+    var eng = [0].concat(relays), segs = [], line = [], maxPdp = 0, over = false, overLdh = false, overHose = false, peak = 0, peakAt = 0, at = 0;
     for (var s = 0; s < eng.length; s++) {
-      var a = eng[s], b = s + 1 < eng.length ? eng[s + 1] : p.n - 1, req = 0;
-      for (var t = a + 1; t <= b; t++) { var r = need(p, a, t, q, t === b); if (r > req) req = r; }
+      var a = eng[s], b = s + 1 < eng.length ? eng[s + 1] : p.n - 1, sc = sec(p, a, b, q), H = sc.H, req = sc.req;
       var pdp = Math.max(q.minPdp, Math.ceil((req - 1e-6) / 5) * 5), segPeak = pdp; // always up to the next 5 PSI; 1e-6 only guards against float noise
       line.push([p.h[a], pdp]);
-      for (t = a + 1; t <= b; t++) {
-        var pr = pdp - q.fl * (p.h[t] - p.h[a]) - q.ep * (p.z[t] - p.z[a]);
+      for (var t = a + 1; t <= b; t++) {
+        var pr = pdp - sc.k * (p.g[t] - p.g[a]) - q.ep * (p.z[t] - p.z[a]);
         line.push([p.h[t], pr]);
         if (pr > segPeak) segPeak = pr;
         if (pr > peak) { peak = pr; peakAt = p.h[t]; }
       }
-      var intake = pdp - q.fl * (p.h[b] - p.h[a]) - q.ep * (p.z[b] - p.z[a]);
+      var intake = pdp - q.fl * H - q.ep * (p.z[b] - p.z[a]);
       var segOver = req > q.cap + 1e-6, segLdh = segPeak > q.ldhMax + 1;
-      var segHose = !!q.maxSeg && (p.h[b] - p.h[a]) > q.maxSeg + 1;
+      var segHose = !!q.maxSeg && H > q.maxSeg;
       if (segOver) over = true; if (segLdh) overLdh = true; if (segHose) overHose = true; if (pdp > maxPdp) maxPdp = pdp;
-      segs.push({ from: a, to: b, at: p.h[a], z: p.z[a], hose: p.h[b] - p.h[a], climb: p.z[b] - p.z[a], req: req, pdp: pdp,
-        intake: intake, peak: segPeak, over: segOver, overLdh: segLdh, overHose: segHose, friction: q.fl * (p.h[b] - p.h[a]) });
+      // at: hose laid before this engine (the sum of the lengths). x: the chart position.
+      segs.push({ from: a, to: b, at: at, x: p.h[a], z: p.z[a], hose: H, climb: p.z[b] - p.z[a], req: req, pdp: pdp,
+        intake: intake, peak: segPeak, over: segOver, overLdh: segLdh, overHose: segHose, friction: q.fl * H });
+      at += H;
     }
-    return { segs: segs, line: line, maxPdp: maxPdp, over: over, overLdh: overLdh, overHose: overHose, peak: peak, peakAt: peakAt };
+    return { segs: segs, line: line, maxPdp: maxPdp, over: over, overLdh: overLdh, overHose: overHose, peak: peak, peakAt: peakAt, hoseAll: at };
   }
   // o: {gpm, hose, cap, residual, maxSeg}; maxSeg = longest hose section one engine can lay, 0 = no limit; manual: relay sample indexes set by hand, or undefined
   function solve(p, o, manual) {
@@ -3697,7 +3716,7 @@ var RelayCore = (function () {
     var ev = evaluate(p, relays, q);
     return { gpm: o.gpm, fl100: fl100, relays: relays, auto: auto, placed: placed, segs: ev.segs, line: ev.line, maxPdp: ev.maxPdp,
       over: ev.over, overLdh: ev.overLdh, overHose: ev.overHose, peak: ev.peak, peakAt: ev.peakAt,
-      frictionAll: q.fl * p.h[p.n - 1], climbAll: EP * (p.z[p.n - 1] - p.z[0]) };
+      hoseAll: ev.hoseAll, frictionAll: q.fl * ev.hoseAll, climbAll: EP * (p.z[p.n - 1] - p.z[0]) };
   }
 
   /* pump capacity (v0.31). The data is optional: with no rating the page makes no check and the result does not change.
@@ -3955,7 +3974,7 @@ var RelayCore = (function () {
     return { name: name, sourceType: st, sourceHydrant: hn || hc ? { num: hn, code: hc } : null, points: points, flow: flow, settings: s, manual: man, pumps: pu,
       addr: ay === undefined || ax === undefined ? null : { lat: ay / 1e6, lng: ax / 1e6, label: al } };
   }
-  return { MAX_PTS: MAX_PTS, ptsBad: ptsBad, roundPts: roundPts, planToLink: planToLink, linkToPlan: linkToPlan, flPer100: flPer100, distFt: distFt, routeFt: routeFt, densify: densify, buildProfile: buildProfile, stats: stats, solve: solve, pumpFrac: pumpFrac, pumpNetMax: pumpNetMax, pumpCap: pumpCap, pumpCheck: pumpCheck, PUMP_RATINGS: PUMP_RATINGS,
+  return { MAX_PTS: MAX_PTS, ptsBad: ptsBad, roundPts: roundPts, planToLink: planToLink, linkToPlan: linkToPlan, flPer100: flPer100, ceil100: ceil100, hose100: hose100, distFt: distFt, routeFt: routeFt, densify: densify, buildProfile: buildProfile, stats: stats, solve: solve, pumpFrac: pumpFrac, pumpNetMax: pumpNetMax, pumpCap: pumpCap, pumpCheck: pumpCheck, PUMP_RATINGS: PUMP_RATINGS,
     nearestOnPaths: nearestOnPaths, drivewayLine: drivewayLine, simplify: simplify, pointInPolygon: pointInPolygon, draftRoute: draftRoute,
     EP: EP, LINE_MIN: LINE_MIN, LDH_MAX: LDH_MAX, HOSE_MAX: HOSE_MAX, hoseMax: hoseMax, SHORT_DRIVE_FT: SHORT_DRIVE_FT, MAX_DRAFT_FT: MAX_DRAFT_FT, DRIVE_MAX_FT: DRIVE_MAX_FT };
 })();
@@ -4014,7 +4033,6 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
   function sign(n) { var r = Math.round(n); return (r > 0 ? '+' : '') + r.toLocaleString('en-US'); }
-  function up100(n) { return Math.ceil((n - 0.5) / 100) * 100; }
   function setStatus(msg, cls) { var s = $('status'); s.textContent = msg; s.className = cls || ''; }
 
   /* ---------- map ---------- */
@@ -4447,11 +4465,11 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     var card = document.body.classList.contains('card'), pk = pumpChk(r), pl = function (c, t) { return '<small class="pl ' + c + '">' + t + '</small>'; }; // v0.31: one more line for each engine, only with pump data
     var rows = r.segs.map(function (g, i) {
       var e = pk.engines[i];
-      return row(i === 0 ? 'S' : 'R', i === 0 ? 'S' : 'R' + i, engName(i), (i === 0 ? 'at the source' : 'at ' + fmt(g.at) + ' ft') + ' &middot; lays ' + fmt(up100(g.hose)) + ' ft &middot; climb ' + sign(g.climb) + ' ft', g.pdp, 'PDP', g.over,
+      return row(i === 0 ? 'S' : 'R', i === 0 ? 'S' : 'R' + i, engName(i), (i === 0 ? 'at the source' : 'at ' + fmt(g.at) + ' ft') + ' &middot; lays ' + fmt(g.hose) + ' ft &middot; climb ' + sign(g.climb) + ' ft', g.pdp, 'PDP', g.over,
         !pk.known ? '' : e.over ? pl('bad', 'At this PDP (' + e.net + ' PSI net) the pump capacity is about ' + fmt(e.cap) + ' GPM') : e.rating ? pl('ok', fmt(e.rating) + ' GPM pump, OK at this PDP') : pl('no', 'no pump data'),
         i === 0 || card ? '' : '<button type="button" class="btn small rmRelay" data-k="' + (i - 1) + '" aria-label="Remove Relay ' + i + '">Remove</button>');
     }).join('');
-    var last = r.segs[r.segs.length - 1], total = state.profile.h[state.profile.n - 1];
+    var last = r.segs[r.segs.length - 1], total = r.hoseAll;
     return rows + row('A', 'A', 'Attack', 'at ' + fmt(total) + ' ft', Math.round(last.intake) + ' PSI', 'INTAKE', false,
       !pk.known ? '' : pk.attack.over ? pl('bad', 'This flow is above the ' + fmt(pk.attack.rating) + ' GPM pump rating') : pk.attack.rating ? pl('ok', fmt(pk.attack.rating) + ' GPM pump, OK') : pl('no', 'no pump data'));
   }
@@ -4461,8 +4479,8 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     function pos(i) { return i === 0 ? 'the water source' : (i === n ? 'the attack engine' : 'the Relay ' + i + ' position'); }
     function sh(i) { return i === 0 ? 'Water source' : (i === n ? 'Attack' : 'Relay ' + i); } // short names for the sidebar table
     function cap1(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
-    if (lay === 'reverse') for (k = n - 1; k >= 0; k--) out.push({ path: cap1(pos(k + 1)) + ' to ' + pos(k), ft: up100(segs[k].hose), then: 'Pumps as ' + (k === 0 ? 'Source' : 'Relay ' + k), from: sh(k + 1), to: sh(k), next: k === 0 ? 'Source' : 'Relay ' + k, over: segs[k].overHose });
-    else if (lay === 'forward') for (k = 0; k < n; k++) out.push({ path: cap1(pos(k)) + ' to ' + pos(k + 1), ft: up100(segs[k].hose), then: k === n - 1 ? 'Stops at the attack engine' : 'Pumps as Relay ' + (k + 1), from: sh(k), to: sh(k + 1), next: k === n - 1 ? 'Stops at Attack' : 'Relay ' + (k + 1), over: segs[k].overHose });
+    if (lay === 'reverse') for (k = n - 1; k >= 0; k--) out.push({ path: cap1(pos(k + 1)) + ' to ' + pos(k), ft: segs[k].hose, then: 'Pumps as ' + (k === 0 ? 'Source' : 'Relay ' + k), from: sh(k + 1), to: sh(k), next: k === 0 ? 'Source' : 'Relay ' + k, over: segs[k].overHose });
+    else if (lay === 'forward') for (k = 0; k < n; k++) out.push({ path: cap1(pos(k)) + ' to ' + pos(k + 1), ft: segs[k].hose, then: k === n - 1 ? 'Stops at the attack engine' : 'Pumps as Relay ' + (k + 1), from: sh(k), to: sh(k + 1), next: k === n - 1 ? 'Stops at Attack' : 'Relay ' + (k + 1), over: segs[k].overHose });
     return out;
   }
   function layBlock(r) {
@@ -4514,9 +4532,9 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
       return;
     }
     if (!p) { el.innerHTML = '<div class="empty">No route yet.</div>'; return; }
-    var st = RelayCore.stats(p), s = state.settings, r = state.results[state.flow], hoseLay = up100(st.hoseFt);
+    var st = RelayCore.stats(p), s = state.settings, r = state.results[state.flow], hoseLay = r ? r.hoseAll : RelayCore.hose100(p.g[p.n - 1], p.slack);
     var h = '<div class="fx">' +
-      '<div title="' + fmt(st.mapFt) + ' ft on the map, plus ' + s.slack + '% slack"><b>' + fmt(hoseLay) + ' ft</b><span>hose to lay</span></div>' +
+      '<div title="' + fmt(st.mapFt) + ' ft on the map. Whole 100 ft lengths, with ' + s.slack + '% slack."><b>' + fmt(hoseLay) + ' ft</b><span>hose to lay</span></div>' +
       '<div title="Climb, source to attack: ' + fmt(st.startZ) + ' ft to ' + fmt(st.endZ) + ' ft"><b>' + sign(st.net) + ' ft</b><span>climb</span></div>' +
       '<div title="Steepest grade over 100 ft, near ' + fmt(st.gradeAt) + ' ft"><b>' + Math.round(Math.abs(st.grade) * 100) + '%</b><span>steepest</span></div>' +
       '<div title="Supply line lay: ' + (s.lay === 'reverse' ? 'attack engine back to the source' : s.lay === 'forward' ? 'source to the attack engine' : 'select it in step 2') + '"><b>' + (s.lay ? LAY[s.lay].name.replace(' lay', '') : 'Not selected') + '</b><span>lay</span></div></div>';
@@ -4640,7 +4658,7 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     s += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + YP(state.settings.cap) + '" y2="' + YP(state.settings.cap) + '" stroke="#b3261e" stroke-dasharray="2 4" opacity=".55"/>';
     var pl = ''; r.line.forEach(function (pt, k) { pl += (k ? 'L' : 'M') + X(pt[0]).toFixed(1) + ',' + YP(pt[1]).toFixed(1); });
     s += '<path d="' + pl + '" fill="none" stroke="#b3261e" stroke-width="1.8"/>';
-    var marks = r.segs.map(function (sg, k) { return [sg.at, k === 0 ? 'S' : 'R' + k, k === 0 ? '#1f5fa8' : '#c97a00', 'PDP ' + sg.pdp]; });
+    var marks = r.segs.map(function (sg, k) { return [sg.x, k === 0 ? 'S' : 'R' + k, k === 0 ? '#1f5fa8' : '#c97a00', 'PDP ' + sg.pdp]; });
     marks.push([total, 'A', '#b3261e', 'in ' + Math.round(r.segs[r.segs.length - 1].intake)]);
     marks.forEach(function (m, k) {
       var mx = X(m[0]), anchor = k === marks.length - 1 ? 'end' : 'start', tx = k === marks.length - 1 ? mx - 14 : mx + 14;
@@ -4684,12 +4702,12 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     var p = state.profile; if (!p) { $('cardHead').innerHTML = $('cardBody').innerHTML = ''; return; }
     var st = RelayCore.stats(p), s = state.settings, today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
     $('cardHead').innerHTML = '<div class="t"><div><div class="k">Relay pumping pre-plan</div><h1>' + esc(state.name || 'Unnamed location') + '</h1></div><div class="k" style="text-align:right">Pilot. Verify on site.<br>Made ' + today + '</div></div>' +
-      '<div class="facts4"><div><span>Water source</span><b>' + esc(sourceLabel()) + '</b></div><div><span>Supply line lay</span><b>' + (s.lay ? LAY[s.lay].name : 'Not selected') + '</b></div><div><span>Supply hose to lay</span><b>' + fmt(up100(st.hoseFt)) + ' ft of ' + (s.hose === 3 ? 'dual 3" line' : s.hose + '"') + '</b></div>' +
+      '<div class="facts4"><div><span>Water source</span><b>' + esc(sourceLabel()) + '</b></div><div><span>Supply line lay</span><b>' + (s.lay ? LAY[s.lay].name : 'Not selected') + '</b></div><div><span>Supply hose to lay</span><b>' + fmt(state.results[state.flow].hoseAll) + ' ft of ' + (s.hose === 3 ? 'dual 3" line' : s.hose + '"') + '</b></div>' +
       '<div><span>Climb, source to attack</span><b>' + sign(st.net) + ' ft</b></div><div><span>Steepest grade</span><b>' + Math.round(Math.abs(st.grade) * 100) + '%</b></div></div>';
     var h = '';
     CARD_FLOWS.forEach(function (q) {
       var r = state.results[q], n = r.segs.length;
-      h += '<div class="blk"><div class="fl"><b>' + fmt(q) + '</b><span>GPM</span><small>' + (n === 1 ? 'Source engine alone' : (n - 1) + ' relay engine' + (n > 2 ? 's' : '')) + '</small>' + (q === state.flow ? '<small>On the map</small>' : '') + '</div>';
+      h += '<div class="blk"><div class="fl"><b>' + fmt(q) + '</b><span>GPM</span><small>' + (n === 1 ? 'Source engine alone' : (n - 1) + ' relay engine' + (n > 2 ? 's' : '')) + '</small><small class="flr">FL ' + (Math.round(r.fl100 * 100) / 100) + ' PSI per 100 ft</small>' + (q === state.flow ? '<small>On the map</small>' : '') + '</div>';
       // the card prints each caution in its flow block, in black. The block is the flow, so the short text keeps hose and hand on one line. v0.31: a block that is not practical prints them too.
       var c = cautions(r), cw = [c.ldh, c.hose, c.hand.replace(' for this flow', ''), c.pump].filter(Boolean), cwH = cw.length ? '<div class="cw"><b>Caution.</b> ' + cw.map(esc).join(' ') + '</div>' : '';
       if (n - 1 > CARD_MAX_RELAYS) { h += '<div class="np"><b>Not practical as a relay</b><span>This flow needs ' + (n - 1) + ' relay engines. This card shows a maximum of ' + CARD_MAX_RELAYS + '.</span></div>' + cwH + '</div>'; return; }
@@ -4698,10 +4716,10 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
         h += '<div class="e ' + (k === 0 ? 'src' : 'rel') + '" style="grid-column:' + (2 * k + 1) + '/span 2"><i>' + (k === 0 ? 'Source' : 'Relay ' + k) + '</i><b><small>PDP</small>' + g.pdp + '</b><u>' + (k === 0 ? 'at the source' : 'at ' + fmt(g.at) + ' ft') + '</u>' +
           (g.over ? '<u class="ov">Over limit</u>' : '') + '</div>';
       });
-      h += '<div class="e a" style="grid-column:' + (2 * n + 1) + '/span 2"><i>Attack</i><b>Intake ' + Math.round(r.segs[n - 1].intake) + ' PSI</b><u>at ' + fmt(p.h[p.n - 1]) + ' ft</u></div>';
+      h += '<div class="e a" style="grid-column:' + (2 * n + 1) + '/span 2"><i>Attack</i><b>Intake ' + Math.round(r.segs[n - 1].intake) + ' PSI</b><u>at ' + fmt(r.hoseAll) + ' ft</u></div>';
       // Section j runs from engine j to the next engine. Reverse: engine j lays it. Forward: the engine at the right end lays it.
       r.segs.forEach(function (g, j) {
-        var len = fmt(up100(g.hose)) + ' ft';
+        var len = fmt(g.hose) + ' ft';
         h += '<div class="s' + (j === n - 1 ? ' last' : '') + '" style="grid-column:' + (2 * j + 2) + '/span 2">' +
           (s.lay === 'reverse' ? '<span class="hl"></span><span>Lays <b>' + len + '</b></span><span class="ln"></span>' :
            s.lay === 'forward' ? '<span class="ln"></span><span>Lays <b>' + len + '</b></span><span class="hr"></span>' :
