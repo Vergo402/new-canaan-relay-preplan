@@ -1,6 +1,6 @@
 # New Canaan build notes
 
-Files: src/calculator.html (fork, v0.35), fetch_data.py, data/hydrants.json (283 NC + 27 DRY), data/boundary.geojson (id NC), build.py (calls ../build.py unchanged with an empty town file), test_ui.py (218 checks), dist/Relay Pumping Pre-plan - New Canaan.html.
+Files: src/calculator.html (fork, v0.36), fetch_data.py, data/hydrants.json (283 NC + 27 DRY), data/boundary.geojson (id NC), build.py (calls ../build.py unchanged with an empty town file), test_ui.py (218 checks), dist/Relay Pumping Pre-plan - New Canaan.html.
 Diff vs src/calculator.html: see the scratchpad file nc-src.diff (+75 / -82 lines). The `core` script has the same hydraulics and card code functions as the Westchester page. It adds the driveway code: `drivewayLine`, the `DRIVE_*` constants, and the `maxFt` far-check. Only `test_ui.py` covers that code.
 
 ## Decisions
@@ -171,3 +171,12 @@ ALL PASS
 - The user guide says pilot v0.35. Its PDF is printed again (2 pages).
 - Not done: no print or phone check.
 - SHA-256 of the build: `b6759344d97cc04813864b23d8e94d3eef18c219d5356c8cc4198fe0504e8c2b`.
+
+## v0.36 port of the Westchester v0.36 (2026-12-03)
+- Each fix was made in both pages in one session, then checked by a different reviewer.
+- Ported: a plan file or card code with a bad route point or more than 400 points is refused; the card preview shows the default cursor on the route line and the engine markers; the built page holds the licence texts of Leaflet and `qrcode-generator` (from `../build.py`); a report sends `page`, "Relay Pumping Pre-plan · New Canaan" and the version; the hydrants and the dry hydrant marks are in the pane `hydrants`, above the lines and below the S, R, and A markers.
+- Not ported: the pipe size label pane. This page has no water mains.
+- `test_ui.py`: 18 new checks. The version texts changed. 236 of 236 PASS.
+- The user guide says pilot v0.36. Its PDF is printed again (2 pages).
+- SHA-256 of the build: `0218ece1cd7249ee4e272ef8b8a45816266ebbe9afec86bd008c25cc10daa673`.
+- Not done: no print or phone check. The helper that prints the page name is not published.
