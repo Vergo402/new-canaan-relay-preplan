@@ -265,22 +265,23 @@ body.card #profile{height:1.47in}
 #cardBody .fl b{display:block;font-size:22px;line-height:1.05;font-weight:700}
 #cardBody .fl span{display:block;font-size:11px;margin-top:1px}
 #cardBody .fl small{display:block;font-size:10px;color:#444;margin-top:6px;line-height:1.3}
-#cardBody .g{display:grid;padding:4px 0 4px}
+#cardBody .g{display:grid;padding:7px 0 8px}
 #cardBody .cw{grid-column:1 / -1;border-top:1px solid #111;padding:3px 10px;font-size:11px;line-height:1.3;color:#111}
 #cardBody .np{padding:10px 14px}
 #cardBody .np b{display:block;font-size:19px;font-weight:700}
 #cardBody .np span{display:block;font-size:12px;margin-top:4px}
-#cardBody .e{grid-row:1;text-align:center;padding:3px 0;margin:0 1px;border:2px solid transparent;border-radius:3px}
-#cardBody .e.src{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 17%,transparent)}
-#cardBody .e.rel{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 17%,transparent)}
-#cardBody .e.a{border-color:var(--red);background:color-mix(in srgb,var(--red) 17%,transparent)}
+/* v0.36: the text and the arrows are where they were in v0.33. The colour box is only as wide as its text. An outline does not change the layout. With 5 relay engines a column is narrow, so the side padding gets smaller. */
+#cardBody .e{grid-row:1;justify-self:center;text-align:center;padding:0 clamp(1px,calc(25% - 20px),9px);border-radius:3px;outline:2px solid transparent;outline-offset:1px}
+#cardBody .e.src{outline-color:var(--blue);background:color-mix(in srgb,var(--blue) 17%,transparent)}
+#cardBody .e.rel{outline-color:var(--amber);background:color-mix(in srgb,var(--amber) 17%,transparent)}
+#cardBody .e.a{outline-color:var(--red);background:color-mix(in srgb,var(--red) 17%,transparent)}
 #cardBody .e i{display:block;font-style:normal;font-size:9.5px;letter-spacing:.6px;text-transform:uppercase;color:#444}
 #cardBody .e b{display:block;font-size:19px;line-height:1.15;font-weight:700}
 #cardBody .e b small{font-size:10px;font-weight:600;margin-right:3px}
 #cardBody .e u{display:block;text-decoration:none;font-size:10.5px;color:#444}
 #cardBody .e u.ov{font-weight:700;color:#111}
 #cardBody .e.a b{font-size:13px;line-height:1.7;font-weight:600}
-#cardBody .s{grid-row:2;display:flex;align-items:center;gap:4px;margin-top:3px;font-size:11px;white-space:nowrap;border-left:2px solid #111;height:16px}
+#cardBody .s{grid-row:2;display:flex;align-items:center;gap:4px;margin-top:6px;font-size:11px;white-space:nowrap;border-left:2px solid #111;height:16px}
 #cardBody .s.last{border-right:2px solid #111}
 #cardBody .ln{flex:1;min-width:6px;border-top:2px solid #111}
 #cardBody .hl,#cardBody .hr{flex:none;width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent}
@@ -360,7 +361,7 @@ body.card #pumpPanel{display:none}
   <div class="hd"><h2 id="newsT">What is new</h2><span>Relay Pumping Pre-plan &middot; New Canaan</span></div>
   <!-- Each update adds one section at the top. The first version must equal the version in the header. -->
   <div class="ls" tabindex="0" role="group" aria-label="List of updates">
-    <section><h3><b>v0.36</b><span>December 3, 2026</span></h3><ul><li>New: the hydrants show above the route line.</li><li>Fixed: the page refuses a plan file or a card code with a bad route point or with more than 400 points.</li><li>Fixed: in the card preview the mouse shows no hand on the route line.</li><li>A report from "Problems and ideas" now names the page that sent it.</li></ul></section>
+    <section><h3><b>v0.36</b><span>December 3, 2026</span></h3><ul><li>New: the hydrants show above the route line.</li><li>Fixed: the page refuses a plan file or a card code with a bad route point or with more than 400 points.</li><li>Fixed: in the card preview the mouse shows no hand on the route line.</li><li>On the card, each colour box is only as wide as its text. The spacing of the diagram is the same as before the colours.</li><li>A report from "Problems and ideas" now names the page that sent it.</li></ul></section>
     <section><h3><b>v0.35</b><span>December 2, 2026</span></h3><ul><li>Fixed: when you add points to a route, the page hides the old result until you select Finish.</li><li>Fixed: a scanned card code now gives the same engine positions and PDPs as the printed card.</li><li>Fixed: a click on the route in the card preview does not change the route.</li><li>Fixed: a slow address search cannot replace a newer search.</li></ul></section>
     <section><h3><b>v0.34</b><span>December 2, 2026</span></h3><ul><li>New: on the card, the source, relay, and attack boxes have the map colours.</li></ul></section>
     <section><h3><b>v0.33</b><span>December 2, 2026</span></h3><ul><li>New: each card has a QR code. Scan it with a phone to open the pre-plan on the page and change it.</li><li>The code holds the route and the settings. It does not hold the notes.</li><li>A route with too many points prints no code. Open the plan file.</li></ul></section>

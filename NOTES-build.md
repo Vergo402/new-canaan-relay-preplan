@@ -175,8 +175,9 @@ ALL PASS
 ## v0.36 port of the Westchester v0.36 (2026-12-03)
 - Each fix was made in both pages in one session, then checked by a different reviewer.
 - Ported: a plan file or card code with a bad route point or more than 400 points is refused; the card preview shows the default cursor on the route line and the engine markers; the built page holds the licence texts of Leaflet and `qrcode-generator` (from `../build.py`); a report sends `page`, "Relay Pumping Pre-plan · New Canaan" and the version; the hydrants and the dry hydrant marks are in the pane `hydrants`, above the lines and below the S, R, and A markers.
+- Added on 2026-12-04 (Alex asked for it): the card diagram has the v0.33 spacing again, and each colour box is only as wide as its text. The side padding gets smaller on a narrow column.
 - Not ported: the pipe size label pane. This page has no water mains.
-- `test_ui.py`: 18 new checks. The version texts changed. 236 of 236 PASS.
+- `test_ui.py`: 19 new checks. The version texts changed. 237 of 237 PASS.
 - The user guide says pilot v0.36. Its PDF is printed again (2 pages).
-- SHA-256 of the build: `0218ece1cd7249ee4e272ef8b8a45816266ebbe9afec86bd008c25cc10daa673`.
+- SHA-256 of the build: `be1690126cb721d47f2827d6ea8cb3fce20177cae4e794d10cab9959b124422b`.
 - Not done: no print or phone check. The helper that prints the page name is not published.
