@@ -180,4 +180,5 @@ ALL PASS
 - `test_ui.py`: 19 new checks. The version texts changed. 237 of 237 PASS.
 - The user guide says pilot v0.36. Its PDF is printed again (2 pages).
 - SHA-256 of the build: `be1690126cb721d47f2827d6ea8cb3fce20177cae4e794d10cab9959b124422b`.
+- Pushed on 2026-12-04 (Alex asked for it). The live page shows v0.36 and has the SHA-256 of the local build.
 - Not done: no print or phone check. The helper that prints the page name is not published.
