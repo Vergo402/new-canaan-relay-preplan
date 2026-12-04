@@ -191,3 +191,11 @@ ALL PASS
 - The user guide says pilot v0.37. Its PDF is printed again.
 - SHA-256 of the build: `6c29604935991cfb70897ae02c8e3f63d0ef82467455a7cebc06bc38b6fd8195`.
 - Not done: no print or phone check. No field check.
+
+## v1.0, 2026-12-04: version label only
+- Alex: "commit and push to WC/NC. Label this version 1.0". The version after v0.37 is v1.0. No v0.38 exists.
+- The Westchester change (water mains from zoom 14, Yonkers source removed, commit `2decd80`) does not apply here. This page has no water main layer.
+- Changed: the header version, one section in "What is new", the readme, and the user guide (PDF printed again). The header still says "Pilot".
+- `test_ui.py`: the header check and the seen key check name v1.0. The version order check now compares the major number and the minor number. 238 of 238 PASS.
+- SHA-256 of the build: `cd4bca83f4c0faeb1d9257b08ecff996ed236901522af70f57d0cf92dd369188`.
+- Not done: no print or phone check. No field check.

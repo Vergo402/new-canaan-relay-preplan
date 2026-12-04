@@ -1,6 +1,6 @@
 # Relay Pumping Pre-plan, New Canaan
 
-This tool is an aid to plan a long supply hose lay with relay engines in New Canaan, Connecticut. It is pilot v0.37. No field check is done yet.
+This tool is an aid to plan a long supply hose lay with relay engines in New Canaan, Connecticut. It is pilot v1.0. No field check is done yet.
 
 It is a copy of the Relay Pumping Pre-plan page for Westchester County, New York: https://github.com/Vergo402/relay-pumping-preplan
 

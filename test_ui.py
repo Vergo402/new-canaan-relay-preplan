@@ -122,7 +122,7 @@ with sync_playwright() as p:
     ok('no district row and no district select', pg.locator('#setDistrict').count() == 0 and pg.locator('#side .sec[data-k=dist]').count() == 0 and 'district' not in pg.inner_text('#side').lower())
     labels = pg.evaluate("[...document.querySelectorAll('#side .sec[data-k] .su')].map(b => b.firstElementChild.innerText.toUpperCase())")
     ok('exactly three setup rows: 1. ADDRESS, 2. WATER SUPPLY, 3. ROUTE', labels == ['1. ADDRESS', '2. WATER SUPPLY', '3. ROUTE'], labels)
-    ok('header subtitle', pg.inner_text('.brand p') == 'New Canaan, CT · Pilot v0.37 · Planning aid only. Verify on site.', pg.inner_text('.brand p'))
+    ok('header subtitle', pg.inner_text('.brand p') == 'New Canaan, CT · Pilot v1.0 · Planning aid only. Verify on site.', pg.inner_text('.brand p'))
     data = json.loads((HERE / 'data' / 'hydrants.json').read_text())
     n_nc, n_dry = sum(1 for h in data if h[3] == 'NC'), sum(1 for h in data if h[3] == 'DRY')
     ok('data: 283 hydrants and 27 dry hydrants', (n_nc, n_dry) == (283, 27), (n_nc, n_dry))
@@ -241,7 +241,7 @@ with sync_playwright() as p:
     ok('a New Canaan plan file opens and the page keeps working', status(q) == 'Plan opened. It has no route.' and q.locator('#setDistrict').count() == 0, status(q))
     q.click('#btnSettings'); q.click('#btnSaveDefaults'); q.wait_for_timeout(200)
     keys = q.evaluate('Object.keys(localStorage)')
-    ok('storage keys start with nc- (the seen mark of the list of updates and the defaults)', sorted(keys) == ['nc-relay-defaults-v1', 'nc-relay-nocloud-off', 'nc-relay-seen-v0.37'], keys)
+    ok('storage keys start with nc- (the seen mark of the list of updates and the defaults)', sorted(keys) == ['nc-relay-defaults-v1', 'nc-relay-nocloud-off', 'nc-relay-seen-v1.0'], keys)
     q.close()
 
     # ---- v0.26 road join: a side road that stops short of the road it meets ----
@@ -441,7 +441,7 @@ with sync_playwright() as p:
     n30 = fresh30(); go30(n30)
     vs = n30.evaluate("[...document.querySelectorAll('#news h3 b')].map(x => x.textContent)"); hv = n30.inner_text('#btnNews')
     ok('v0.30: the list of updates opens on the first open, and the focus is on Close', n30.evaluate(OPEN30) and n30.evaluate("document.activeElement.id")=='btnNewsClose')
-    ok('v0.30: the newest version is first and equals the header version, the order goes down, and the last is v0.29', vs[0]==hv and vs==sorted(vs, key=lambda v: -int(v.split('.')[1])) and vs[-1]=='v0.29' and len(set(vs))==len(vs), (vs, hv))
+    ok('v0.30: the newest version is first and equals the header version, the order goes down, and the last is v0.29', vs[0]==hv and vs==sorted(vs, key=lambda v: [-int(n) for n in v[1:].split('.')]) and vs[-1]=='v0.29' and len(set(vs))==len(vs), (vs, hv))
     n30.screenshot(path='out/v30_news.png')
     n30.emulate_media(media='print'); ok('v0.30: the list does not print', n30.evaluate("getComputedStyle(document.getElementById('news')).display")=='none'); n30.emulate_media(media='screen')
     ok('v0.30: no seen mark before the list closes', n30.evaluate(KEYS30)==[], n30.evaluate(KEYS30))
