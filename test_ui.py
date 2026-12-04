@@ -874,6 +874,19 @@ with sync_playwright() as p:
     ok('v0.36: in the planner the mouse on the route line shows the pointer', c == ['CANVAS', True, 'pointer'], c)
     q35.click('#btnCard'); q35.wait_for_timeout(600); c = cur36()
     ok('v0.36: in the card preview the mouse on the route line shows the default cursor', c == ['CANVAS', True, 'default'], c)
+    # ---- v0.36: the hydrants draw above the lines and below the engine markers ----
+    q35.click('#btnBack'); q35.wait_for_timeout(300); open29(q35, plan29('Hydrant site', [(0, -900), (0, -300)])); q35.wait_for_timeout(400)
+    h36 = q35.evaluate("""([lat, lng]) => { const m=window.__relay.map, z=n => +getComputedStyle(m.getPane(n)).zIndex, hp=m.getPane('hydrants'), cv=hp.querySelector('canvas'),
+        r=m.getContainer().getBoundingClientRect(), p=m.latLngToContainerPoint([lat, lng]), x=r.x + p.x, y=r.y + p.y, cr=cv.getBoundingClientRect(), k=cv.width / cr.width,
+        px=cv.getContext('2d').getImageData(Math.round((x - cr.x) * k), Math.round((y - cr.y) * k), 1, 1).data, e=document.elementFromPoint(x, y);
+        return {z: [z('overlayPane'), z('hydrants'), z('markerPane')], pe: getComputedStyle(hp).pointerEvents, alpha: px[3], under: [e.tagName, hp.contains(e)], xy: [x, y], n: window.__relay.state.points.length}; }""", [NC_W[1], NC_W[0]])
+    ok('v0.36: the hydrant pane is above the line pane and below the engine marker pane', h36['z'][0] < h36['z'][1] < h36['z'][2], h36['z'])
+    ok('v0.36: the hydrant canvas shows the hydrant where the route line crosses it', h36['alpha'] > 200, h36['alpha'])
+    ok('v0.36: the hydrant pane takes no clicks; the line canvas is the item under the mouse at the hydrant', h36['pe'] == 'none' and h36['under'] == ['CANVAS', False], (h36['pe'], h36['under']))
+    q35.mouse.click(*h36['xy']); q35.wait_for_timeout(900)
+    ok('v0.36: a click on the route line at the hydrant still adds a point', q35.evaluate("window.__relay.state.points.length") == h36['n'] + 1, h36['n'])
+    q35.evaluate("window.__relay.map.setView([%f, %f], 17, {animate: false})" % (LAT0, LNG0)); q35.wait_for_timeout(400)
+    ok('v0.36: the dry hydrant marks are in the hydrant pane', q35.evaluate("[document.querySelectorAll('.leaflet-hydrants-pane .dry').length, document.querySelectorAll('.leaflet-marker-pane .dry').length]") == [1, 0])
     q35.close()
     # the first search reply is slow and the second is fast: the second wins
     r35 = fresh33(); open_sec(r35, 'addr'); HOLD = 'OLD SLOW'; held.clear()

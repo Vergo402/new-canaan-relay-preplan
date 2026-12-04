@@ -1073,6 +1073,10 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
   var districtLayer = L.geoJSON(null, { style: { color: '#b3261e', weight: 3, fill: false, dashArray: '8 5' }, interactive: false });
   var hydrantLayer = L.layerGroup(), ctl = null;
   bases['Town street map'].addTo(map); districtLayer.addTo(map); hydrantLayer.addTo(map);
+  // The hydrants have their own pane and canvas, above the lines (overlay pane, 400) and below the engine markers (marker pane, 600).
+  // The pane takes no clicks, so a click still reaches the route line and the map below it.
+  var hydPane = map.createPane('hydrants'); hydPane.style.zIndex = 450; hydPane.style.pointerEvents = 'none';
+  var hydCanvas = L.canvas({ pane: 'hydrants' });
   var dryIcon = L.divIcon({ className: '', html: '<div class="dry"></div>', iconSize: [11, 11] });
   // draw only the hydrants in view, at zoom 14 or closer
   function drawHydrants() {
@@ -1081,8 +1085,8 @@ if (typeof module !== 'undefined') module.exports = RelayCore;
     var b = map.getBounds().pad(0.2);
     hydrants.forEach(function (h, i) {
       if (!b.contains([h[1], h[0]])) return;
-      if (h[3] === 'DRY') { L.marker([h[1], h[0]], { interactive: false, icon: dryIcon }).addTo(hydrantLayer); return; }
-      L.circleMarker([h[1], h[0]], { radius: 4, weight: 1, color: '#fff', fillColor: hIn[i] ? '#d0211c' : '#5b6b7b', fillOpacity: 0.95, interactive: false }).addTo(hydrantLayer);
+      if (h[3] === 'DRY') { L.marker([h[1], h[0]], { interactive: false, icon: dryIcon, pane: 'hydrants' }).addTo(hydrantLayer); return; }
+      L.circleMarker([h[1], h[0]], { radius: 4, weight: 1, color: '#fff', fillColor: hIn[i] ? '#d0211c' : '#5b6b7b', fillOpacity: 0.95, interactive: false, renderer: hydCanvas }).addTo(hydrantLayer);
     });
   }
   map.on('moveend', drawHydrants);
